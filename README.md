@@ -80,6 +80,7 @@ Site-Peterc2/
 │   └── imagens/
 ├── scripts/
 │   ├── build.py
+│   ├── convert_to_webp.py
 │   └── optimize_images.py
 ├── .github/
 │   └── workflows/

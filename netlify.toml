@@ -20,6 +20,7 @@
     X-Frame-Options = "SAMEORIGIN"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
 
 # Cache imutável de longo prazo para imagens (1 ano)
 [[headers]]
@@ -42,6 +43,12 @@
 # Scripts JavaScript sempre revalidados para acompanhar o HTML
 [[headers]]
   for = "/assets/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Banco de dados JSON sempre revalidado para acompanhar o HTML
+[[headers]]
+  for = "/content/data.json"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 

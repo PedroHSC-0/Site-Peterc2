@@ -3,23 +3,27 @@
    ========================================================= */
 
 .ocean-trench,
+.the-ocean-trench,
 .desert-sample {
   background-color: transparent;
   color: #cccccc;
 }
 
 .ocean-trench h1,
+.the-ocean-trench h1,
 .desert-sample h1 {
   color: #ffffff;
   text-align: center;
 }
 
 .ocean-trench a,
+.the-ocean-trench a,
 .desert-sample a {
   color: #cccccc;
 }
 
 .ocean-trench a:hover,
+.the-ocean-trench a:hover,
 .desert-sample a:hover {
   color: #cccccc;
 }
@@ -143,14 +147,6 @@
   flex-shrink: 0;
 }
 
-.track-info-col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  flex-grow: 1;
-  min-width: 0;
-}
-
 .track-row .track-title {
   flex-grow: 1;
   font-size: 14px;
@@ -159,13 +155,6 @@
   color: #dddddd;
   padding-right: 15px;
   word-break: break-word;
-}
-
-.track-artist-sub {
-  font-size: 11px;
-  color: #666666;
-  margin-top: 2px;
-  text-align: left;
 }
 
 .track-row:hover .track-title {

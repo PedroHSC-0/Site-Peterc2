@@ -363,6 +363,41 @@ const SITE_DATA = {
       "link": "projetos/index.html?id=rescue-cosmic"
     },
     {
+      "id": "all-flesh-rots",
+      "title": "all flesh rots",
+      "credit": "Pietrawrr",
+      "type": "EP",
+      "releaseDate": "2026-11-21",
+      "cover": "assets/imagens/capas/all-flesh-rots-cover.webp",
+      "background": "assets/imagens/background/background-4.webp",
+      "artists": [
+        "pietrawrr"
+      ],
+      "streaming": {
+        "bandcamp": "https://funeralparadeofroses.bandcamp.com/album/all-flesh-rots"
+      },
+      "message": "",
+      "tracks": [
+        {
+          "slug": "miss-katherine",
+          "title": "miss katherine",
+          "artist": "Pietrawrr",
+          "youtube": "",
+          "lyrics": "[Faixa Instrumental]"
+        },
+        {
+          "slug": "fantastic-bloody-mess",
+          "title": "fantastic bloody mess",
+          "artist": "Pietrawrr",
+          "youtube": "",
+          "lyrics": "[Faixa Instrumental]"
+        }
+      ],
+      "formattedDate": "21/11/2026",
+      "subtitle": "Pietrawrr • 21/11/2026",
+      "link": "projetos/index.html?id=all-flesh-rots"
+    },
+    {
       "id": "sudo-rm-rf-my-maleness",
       "title": "sudo rm -rf my maleness",
       "credit": "Pietrawrr",
@@ -783,7 +818,8 @@ const SITE_DATA = {
         "assets/imagens/sobre/confraterniza-soul/sobre-08.webp",
         "assets/imagens/sobre/confraterniza-soul/sobre-09.webp",
         "assets/imagens/sobre/confraterniza-soul/sobre-10.webp"
-      ]
+      ],
+      "formattedDate": "06/09/2026"
     },
     {
       "id": "feira-astral",
@@ -806,7 +842,8 @@ const SITE_DATA = {
         "assets/imagens/sobre/feira-astral/sobre-14.webp",
         "assets/imagens/sobre/feira-astral/sobre-15.webp",
         "assets/imagens/sobre/feira-astral/sobre-16.webp"
-      ]
+      ],
+      "formattedDate": "10/10/2026"
     },
     {
       "id": "halloween-olimpo",
@@ -823,13 +860,15 @@ const SITE_DATA = {
         "assets/imagens/sobre/halloween-olimpo/sobre-08.webp",
         "assets/imagens/sobre/halloween-olimpo/sobre-09.webp",
         "assets/imagens/sobre/halloween-olimpo/sobre-10.webp"
-      ]
+      ],
+      "formattedDate": "06/11/2026"
     },
     {
       "id": "heavy-chama",
       "title": "Heavy Chama",
       "date": "2026-11-14",
-      "photos": []
+      "photos": [],
+      "formattedDate": "14/11/2026"
     }
   ],
   "aboutText": [

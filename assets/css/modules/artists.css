@@ -37,22 +37,6 @@
   margin-bottom: 15px;
 }
 
-.artist-projects .project-item {
-  margin: 12px 0;
-}
-
-.artist-projects .project-link {
-  font-size: 14px;
-  letter-spacing: 2px;
-  color: #cccccc;
-  display: block;
-  transition: none;
-}
-
-.artist-projects .project-link:hover {
-  color: #cccccc;
-}
-
 /* Integrantes da banda (layout simples e limpo) */
 .members-box {
   margin: 20px auto 10px auto;

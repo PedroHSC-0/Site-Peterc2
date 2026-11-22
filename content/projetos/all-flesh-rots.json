@@ -1,0 +1,32 @@
+{
+  "id": "all-flesh-rots",
+  "title": "all flesh rots",
+  "credit": "Pietrawrr",
+  "type": "EP",
+  "releaseDate": "2026-11-21",
+  "cover": "assets/imagens/capas/all-flesh-rots-cover.webp",
+  "background": "assets/imagens/background/background-4.webp",
+  "artists": [
+    "pietrawrr"
+  ],
+  "streaming": {
+    "bandcamp": "https://funeralparadeofroses.bandcamp.com/album/all-flesh-rots"
+  },
+  "message": "",
+  "tracks": [
+    {
+      "slug": "miss-katherine",
+      "title": "miss katherine",
+      "artist": "Pietrawrr",
+      "youtube": "",
+      "lyrics": "[Faixa Instrumental]"
+    },
+    {
+      "slug": "fantastic-bloody-mess",
+      "title": "fantastic bloody mess",
+      "artist": "Pietrawrr",
+      "youtube": "",
+      "lyrics": "[Faixa Instrumental]"
+    }
+  ]
+}

@@ -12,16 +12,27 @@
  */
 
 (function () {
-  // Inicialização do Google Analytics 4 se a TAG estiver presente
-  const gaId = (typeof SITE_DATA !== 'undefined' && SITE_DATA.analytics && SITE_DATA.analytics.gaMeasurementId)
-    ? SITE_DATA.analytics.gaMeasurementId
-    : null;
+  const isLocal = typeof location !== 'undefined' && (
+    location.protocol === 'file:' ||
+    location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1' ||
+    location.hostname === '::1' ||
+    location.hostname === '[::1]'
+  );
+  const isHttp = typeof location !== 'undefined' && (
+    location.protocol === 'http:' ||
+    location.protocol === 'https:'
+  );
 
-  if (gaId && gaId !== 'G-SUA-TAG-AQUI') {
-    // Carrega o script oficial do Google Analytics
+  // Inicialização do Google Analytics 4 apenas em ambiente publicado
+  const gaId = (typeof SITE_DATA !== 'undefined' && SITE_DATA.analytics && SITE_DATA.analytics.gaMeasurementId)
+    ? String(SITE_DATA.analytics.gaMeasurementId).trim()
+    : '';
+
+  if (!isLocal && isHttp && /^G-[A-Z0-9]+$/i.test(gaId)) {
     const script = document.createElement('script');
     script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
     document.head.appendChild(script);
 
     window.dataLayer = window.dataLayer || [];
@@ -33,16 +44,12 @@
   }
 
   /**
-   * Dispara um evento de telemetria para o GA4 e registra no console em ambiente local.
+   * Dispara um evento de telemetria para o GA4 ou registra no console em ambiente local.
    */
   function trackEvent(eventName, params = {}) {
-    const isLocal = typeof location !== 'undefined' && (
-      location.protocol === 'file:' ||
-      location.hostname === 'localhost' ||
-      location.hostname === '127.0.0.1'
-    );
     if (isLocal) {
       console.log(`[Analytics Event] ${eventName}:`, params);
+      return;
     }
     if (typeof window.gtag === 'function') {
       window.gtag('event', eventName, params);

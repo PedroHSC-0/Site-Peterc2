@@ -91,10 +91,14 @@ body.artist-jcdive {
 body.artist-littering {
   --bg-image: url("../imagens/background/background-2.webp");
 }
+body.artist-pietrawrr {
+  --bg-image: url("../imagens/background/background-4.webp");
+}
 body.desert-sample {
   --bg-image: url("../imagens/background/background-1.webp");
 }
-body.ocean-trench {
+body.ocean-trench,
+body.the-ocean-trench {
   --bg-image: url("../imagens/background/background-3.webp");
 }
 
@@ -134,16 +138,38 @@ a:hover {
   color: #cccccc;
 }
 
-/* Container de layout centralizado com topo alinhado */
-.main-container {
-  max-width: 900px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 20px 20px 40px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 1px solid #888888;
+  outline-offset: 2px;
+}
+
+/* Utilitário visualmente oculto acessível a leitores de tela */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Estado vazio / não encontrado */
+.not-found-box {
+  margin: 20px auto;
+  text-align: center;
+}
+
+.not-found-msg {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #888888;
+  margin-bottom: 12px;
 }
 
 main {
@@ -374,45 +400,12 @@ main {
   transition: none;
 }
 
-.portrait-placeholder {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border: none;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 10px;
-  padding: 15px;
-  text-align: center;
-}
-
-.portrait-placeholder span {
-  font-size: 11px;
-  color: #666666;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
-.portrait-placeholder .add-img-hint {
-  font-size: 10px;
-  color: #444444;
-  margin-top: 6px;
-}
-
 .artist-card-title {
   font-size: 15px;
   letter-spacing: 2px;
   color: #dddddd;
   text-transform: uppercase;
   margin-top: 4px;
-}
-
-.artist-card-sub {
-  font-size: 11px;
-  color: #666666;
-  margin-top: 2px;
 }
 
 /* ---- GRADE DE CAPAS DE ÁLBUNS CLICÁVEIS ---- */
@@ -501,6 +494,7 @@ img {
   background: transparent;
   border: none;
   padding: 0;
+  scroll-margin-top: 90px;
 }
 
 .contacts-header {
@@ -588,29 +582,8 @@ img {
 }
 
 /* =========================================================
-   4. PLAYER, FAIXAS, LETRAS & CAPAS DE ÁLBUM (CENTRALIZADOS)
+   4. PLAYER, LETRAS & CAPAS DE ÁLBUM (CENTRALIZADOS)
    ========================================================= */
-.tracklist {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-}
-
-.tracklist a {
-  display: block;
-  margin: 6px 0;
-  word-break: break-word;
-  text-align: center;
-  transition: none;
-}
-
-audio {
-  width: 100%;
-  margin-top: 20px;
-  filter: grayscale(1);
-}
-
 .music-section {
   width: 100%;
   display: flex;
@@ -739,6 +712,11 @@ audio {
 
   .contacts-section {
     padding: 18px 14px;
+  }
+
+  .contacts-section,
+  .merch-section {
+    scroll-margin-top: 120px;
   }
 
   .contact-item {
@@ -1032,53 +1010,14 @@ audio {
 }
 
 /* =========================================================
-   CONTAINER DO ARTISTA (FOTO DE PERFIL E NOME - DIRETO & LIMPO)
-   ========================================================= */
-.artist-header-box {
-  width: 100%;
-  max-width: 500px;
-  margin: 20px auto 10px auto;
-  background: transparent;
-  border: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.artist-header-box .artist-portrait {
-  width: 160px;
-  max-width: 160px;
-  height: 160px;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  border: none;
-  margin-bottom: 12px;
-}
-
-.artist-header-title {
-  font-family: 'Fake Smiths', sans-serif;
-  font-size: 24px;
-  color: #ffffff;
-  margin: 0 0 4px 0;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-
-.artist-header-role {
-  font-size: 12px;
-  color: #888888;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  margin: 0;
-}
-
-/* =========================================================
    SEÇÃO DE MERCH / PRODUTOS (ESTILO SECO & MINIMALISTA)
    ========================================================= */
 .merch-section {
-  scroll-margin-top: 80px;
+  scroll-margin-top: 90px;
+}
+
+.merch-card .album-card-sub {
+  white-space: pre-line;
 }
 
 .merch-notice {
@@ -1189,8 +1128,7 @@ audio {
 /* =========================================================
    PÁGINA SOBRE (ESTILO SECO & MINIMALISTA)
    ========================================================= */
-.about-artists-section,
-.about-projects-section {
+.about-artists-section {
   width: 100%;
   max-width: 900px;
   margin-top: 25px;
@@ -1388,29 +1326,6 @@ audio {
   background-color: transparent;
 }
 
-.gallery-carousel-card-title {
-  font-size: 13px;
-  letter-spacing: 2px;
-  color: #dddddd;
-  text-transform: uppercase;
-  text-align: center;
-  width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.gallery-carousel-card-sub {
-  font-size: 11px;
-  color: #666666;
-  margin-top: 2px;
-  text-align: center;
-  width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* =========================================================
    MODAL DE IMAGEM AMPLIADA (LIGHTBOX / TAMANHO TOTAL)
    ========================================================= */
@@ -1541,22 +1456,6 @@ audio {
   padding: 0 10px;
 }
 
-.lightbox-title {
-  font-family: 'Fake Smiths', sans-serif;
-  font-size: 16px;
-  color: #ffffff;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-bottom: 4px;
-}
-
-.lightbox-subtitle {
-  font-size: 12px;
-  color: #aaaaaa;
-  letter-spacing: 0.5px;
-  line-height: 1.4;
-}
-
 .lightbox-counter {
   font-size: 11px;
   color: #666666;
@@ -1635,27 +1534,6 @@ audio {
   text-transform: uppercase;
 }
 
-.home .collab-links {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.home .collab-link {
-  font-size: 13px;
-  letter-spacing: 2px;
-  color: #cccccc;
-  padding: 8px 14px;
-  background: #181818;
-  border: none;
-  transition: none;
-}
-
-.home .collab-link:hover {
-  color: #cccccc;
-  background: #181818;
-}
-
 /* --- MODULE: artists.css --- */
 /* =========================================================
    PÁGINAS DEDICADAS DOS ARTISTAS (ESTILO SECO)
@@ -1696,22 +1574,6 @@ audio {
   margin-bottom: 15px;
 }
 
-.artist-projects .project-item {
-  margin: 12px 0;
-}
-
-.artist-projects .project-link {
-  font-size: 14px;
-  letter-spacing: 2px;
-  color: #cccccc;
-  display: block;
-  transition: none;
-}
-
-.artist-projects .project-link:hover {
-  color: #cccccc;
-}
-
 /* Integrantes da banda (layout simples e limpo) */
 .members-box {
   margin: 20px auto 10px auto;
@@ -1746,23 +1608,27 @@ audio {
    ========================================================= */
 
 .ocean-trench,
+.the-ocean-trench,
 .desert-sample {
   background-color: transparent;
   color: #cccccc;
 }
 
 .ocean-trench h1,
+.the-ocean-trench h1,
 .desert-sample h1 {
   color: #ffffff;
   text-align: center;
 }
 
 .ocean-trench a,
+.the-ocean-trench a,
 .desert-sample a {
   color: #cccccc;
 }
 
 .ocean-trench a:hover,
+.the-ocean-trench a:hover,
 .desert-sample a:hover {
   color: #cccccc;
 }
@@ -1886,14 +1752,6 @@ audio {
   flex-shrink: 0;
 }
 
-.track-info-col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  flex-grow: 1;
-  min-width: 0;
-}
-
 .track-row .track-title {
   flex-grow: 1;
   font-size: 14px;
@@ -1902,13 +1760,6 @@ audio {
   color: #dddddd;
   padding-right: 15px;
   word-break: break-word;
-}
-
-.track-artist-sub {
-  font-size: 11px;
-  color: #666666;
-  margin-top: 2px;
-  text-align: left;
 }
 
 .track-row:hover .track-title {
@@ -2025,8 +1876,6 @@ picture,
 .album-detail-cover,
 .cover,
 .video-carousel-thumb-cover,
-.merch-featured-img,
-.merch-carousel-thumb-cover,
 .gallery-carousel-cover,
 .lightbox-image,
 .platform-icons img {
@@ -2044,8 +1893,6 @@ picture:hover,
 .album-detail-cover:hover,
 .cover:hover,
 .video-carousel-thumb-cover:hover,
-.merch-featured-img:hover,
-.merch-carousel-thumb-cover:hover,
 .gallery-carousel-cover:hover,
 .lightbox-image:hover,
 .platform-icons img:hover {

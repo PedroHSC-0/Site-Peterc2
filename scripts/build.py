@@ -22,8 +22,11 @@ Uso:
 
 import os
 import re
+import sys
 import json
 import glob
+import argparse
+import unicodedata
 from urllib.parse import quote
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -58,6 +61,15 @@ def load_json_file(fpath, default=None):
     except Exception as e:
         print(f"❌ Erro ao ler {fpath}: {e}")
         raise
+
+
+def slugify(text):
+    """Converte texto em slug ASCII em kebab-case."""
+    if not text:
+        return ''
+    normalized = unicodedata.normalize('NFKD', str(text))
+    ascii_text = normalized.encode('ascii', 'ignore').decode('ascii')
+    return re.sub(r'[^a-z0-9]+', '-', ascii_text.lower()).strip('-')
 
 
 def parse_release_date(raw_value):
@@ -98,6 +110,9 @@ def load_artists():
         data = load_json_file(fpath)
         if not isinstance(data, dict):
             continue
+        if data.get('draft') is True:
+            print(f"📝 Rascunho de artista ignorado: {fname}")
+            continue
         artist_id = data.get('id') or os.path.splitext(fname)[0]
         data['id'] = artist_id
         artists[artist_id] = data
@@ -116,6 +131,9 @@ def load_albums():
             continue
         data = load_json_file(fpath)
         if not isinstance(data, dict):
+            continue
+        if data.get('draft') is True:
+            print(f"📝 Rascunho de projeto ignorado: {fname}")
             continue
         album_id = data.get('id') or os.path.splitext(fname)[0]
         data['id'] = album_id
@@ -179,7 +197,7 @@ def normalize_albums(albums, artists):
                 if not track.get('artist'):
                     track['artist'] = album.get('credit') or fallback_artist
                 if not track.get('slug') and track.get('title'):
-                    track['slug'] = re.sub(r'[^a-z0-9]+', '-', track['title'].lower()).strip('-')
+                    track['slug'] = slugify(track['title'])
 
     albums.sort(key=lambda a: a.get('releaseDate') or '0000-00-00', reverse=True)
 
@@ -198,6 +216,152 @@ def normalize_videos(videos, albums):
             video['releaseDate'] = albums_by_id[album_id]['releaseDate']
         elif video.get('releaseDate'):
             video['releaseDate'], _ = parse_release_date(video['releaseDate'])
+
+
+def normalize_about_galleries(galleries):
+    """Normaliza datas e cria formattedDate nas galerias da página Sobre."""
+    if not isinstance(galleries, list):
+        return
+
+    for gallery in galleries:
+        if not isinstance(gallery, dict):
+            continue
+        raw_date = gallery.get('date') or gallery.get('releaseDate')
+        if raw_date:
+            iso_date, br_date = parse_release_date(raw_date)
+            gallery['date'] = iso_date
+            if not gallery.get('formattedDate'):
+                gallery['formattedDate'] = br_date
+
+
+PLACEHOLDER_VALUES = {
+    'ID_DO_VIDEO_YOUTUBE',
+    'nome-da-capa.webp',
+    'nome-da-faixa-1',
+    'Nome da Faixa 1',
+    'https://open.spotify.com/...',
+    'https://music.apple.com/...',
+    'https://youtube.com/...',
+    'https://bandcamp.com/...',
+}
+
+
+def _check_local_asset(path_value, context, warnings):
+    if not path_value or not isinstance(path_value, str):
+        return
+    clean = path_value.strip()
+    if not clean or clean.startswith(('http://', 'https://', 'data:', '//')):
+        return
+    full_path = os.path.join(ROOT_DIR, clean.replace('/', os.sep))
+    if not os.path.isfile(full_path):
+        warnings.append(f"{context}: arquivo local ausente '{clean}'")
+
+
+def _check_placeholders(value, context, warnings):
+    if not value or not isinstance(value, str):
+        return
+    for placeholder in PLACEHOLDER_VALUES:
+        if placeholder in value:
+            warnings.append(f"{context}: contém valor de modelo '{placeholder}'")
+
+
+def validate_site_data(site_data):
+    """Valida referências de arquivos, IDs duplicados, relacionamentos e placeholders."""
+    warnings = []
+
+    _check_local_asset(site_data.get('defaultBackground'), 'config.defaultBackground', warnings)
+    brand = site_data.get('brand')
+    if isinstance(brand, dict):
+        _check_local_asset(brand.get('background'), 'config.brand.background', warnings)
+
+    artists = site_data.get('artists') or {}
+    if isinstance(artists, dict):
+        for artist_id, artist in artists.items():
+            if not isinstance(artist, dict):
+                continue
+            _check_local_asset(artist.get('portrait'), f"artista '{artist_id}' portrait", warnings)
+            _check_local_asset(artist.get('background'), f"artista '{artist_id}' background", warnings)
+            contacts = artist.get('contacts')
+            if isinstance(contacts, dict):
+                for c_key, c_val in contacts.items():
+                    if isinstance(c_val, dict):
+                        _check_local_asset(c_val.get('icon'), f"artista '{artist_id}' contato '{c_key}' icon", warnings)
+
+    albums = site_data.get('albums') or []
+    album_ids = set()
+    if isinstance(albums, list):
+        for album in albums:
+            if not isinstance(album, dict):
+                continue
+            aid = album.get('id') or '<sem-id>'
+            if aid in album_ids:
+                warnings.append(f"álbum duplicado: id '{aid}'")
+            album_ids.add(aid)
+
+            _check_local_asset(album.get('cover'), f"álbum '{aid}' cover", warnings)
+            _check_local_asset(album.get('background'), f"álbum '{aid}' background", warnings)
+            _check_placeholders(album.get('cover'), f"álbum '{aid}' cover", warnings)
+
+            for ref_artist in album.get('artists') or []:
+                if isinstance(artists, dict) and ref_artist not in artists:
+                    warnings.append(f"álbum '{aid}': artista desconhecido '{ref_artist}'")
+
+            streaming = album.get('streaming')
+            if isinstance(streaming, dict):
+                for platform, url in streaming.items():
+                    _check_placeholders(url, f"álbum '{aid}' streaming.{platform}", warnings)
+
+            track_slugs = set()
+            for idx, track in enumerate(album.get('tracks') or [], start=1):
+                if not isinstance(track, dict):
+                    continue
+                slug = track.get('slug') or ''
+                if slug:
+                    if slug in track_slugs:
+                        warnings.append(f"álbum '{aid}': slug de faixa duplicado '{slug}'")
+                    track_slugs.add(slug)
+                _check_placeholders(slug, f"álbum '{aid}' faixa #{idx} slug", warnings)
+                _check_placeholders(track.get('title'), f"álbum '{aid}' faixa #{idx} title", warnings)
+                _check_placeholders(track.get('youtube'), f"álbum '{aid}' faixa #{idx} youtube", warnings)
+
+    videos = site_data.get('videos') or []
+    video_ids = set()
+    if isinstance(videos, list):
+        for video in videos:
+            if not isinstance(video, dict):
+                continue
+            vid = video.get('id') or '<sem-id>'
+            if vid in video_ids:
+                warnings.append(f"vídeo duplicado: id '{vid}'")
+            video_ids.add(vid)
+            _check_local_asset(video.get('cover'), f"vídeo '{vid}' cover", warnings)
+            ref_album = video.get('albumId')
+            if ref_album and ref_album not in album_ids:
+                warnings.append(f"vídeo '{vid}': albumId desconhecido '{ref_album}'")
+
+    merch = site_data.get('merch') or []
+    if isinstance(merch, list):
+        for idx, item in enumerate(merch, start=1):
+            if not isinstance(item, dict):
+                continue
+            mid = item.get('id') or f"#{idx}"
+            _check_local_asset(item.get('image'), f"merch '{mid}' image", warnings)
+
+    galleries = site_data.get('aboutGalleries') or []
+    gallery_ids = set()
+    if isinstance(galleries, list):
+        for gallery in galleries:
+            if not isinstance(gallery, dict):
+                continue
+            gid = gallery.get('id') or '<sem-id>'
+            if gid in gallery_ids:
+                warnings.append(f"galeria Sobre duplicada: id '{gid}'")
+            gallery_ids.add(gid)
+            for p_idx, photo in enumerate(gallery.get('photos') or [], start=1):
+                img_path = photo if isinstance(photo, str) else (photo.get('image') if isinstance(photo, dict) else '')
+                _check_local_asset(img_path, f"galeria '{gid}' foto #{p_idx}", warnings)
+
+    return warnings
 
 
 def build_css_bundle():
@@ -222,14 +386,13 @@ def build_css_bundle():
         sections.append(f"\n/* --- MODULE: {mod_name} --- */\n{css_text}")
 
     bundle_content = "\n".join(sections) + "\n"
-    with open(STYLE_CSS_PATH, 'w', encoding='utf-8') as f:
+    with open(STYLE_CSS_PATH, 'w', encoding='utf-8', newline='\n') as f:
         f.write(bundle_content)
     print(f"🎨 Bundle CSS gerado em {os.path.relpath(STYLE_CSS_PATH, ROOT_DIR)} ({len(CSS_MODULES)} módulos)")
 
 
-def main():
-    print("🚀 Compilando arquivos JSON do conteúdo e bundle CSS...")
-
+def build_site_data():
+    """Carrega e normaliza os JSONs de conteúdo em um dicionário unificado."""
     config = load_json_file(os.path.join(CONTENT_DIR, 'config.json'), {})
     videos = load_json_file(os.path.join(CONTENT_DIR, 'videos.json'), [])
     merch = load_json_file(os.path.join(CONTENT_DIR, 'merch.json'), [])
@@ -242,7 +405,10 @@ def main():
     normalize_albums(albums, artists)
     normalize_videos(videos, albums)
 
-    site_data = {
+    about_galleries = sobre.get("aboutGalleries", [])
+    normalize_about_galleries(about_galleries)
+
+    return {
         "analytics": config.get("analytics", {
             "provider": "ga4",
             "gaMeasurementId": "G-HF911PG7DV"
@@ -257,12 +423,41 @@ def main():
         "artists": artists,
         "albums": albums,
         "merch": merch,
-        "aboutGalleries": sobre.get("aboutGalleries", []),
+        "aboutGalleries": about_galleries,
         "aboutText": sobre.get("aboutText", "")
     }
 
+
+def main():
+    parser = argparse.ArgumentParser(description="Compilador de conteúdo e estilos do site Pigpenfan.")
+    parser.add_argument('--css-only', action='store_true', help="Compila apenas assets/css/style.css sem reescrever content/data.json ou assets/js/site-data.js.")
+    parser.add_argument('--check', action='store_true', help="Valida conteúdo e referências de arquivos sem gerar ou sobrescrever arquivos.")
+    args = parser.parse_args()
+
+    if args.css_only:
+        print("🎨 Compilando apenas o bundle CSS...")
+        build_css_bundle()
+        print("\n✨ Bundle CSS atualizado com sucesso!")
+        return
+
+    print("🚀 Compilando arquivos JSON do conteúdo e bundle CSS...")
+
+    site_data = build_site_data()
+    warnings = validate_site_data(site_data)
+    if warnings:
+        print("\n⚠️ Avisos de validação encontrados:")
+        for w in warnings:
+            print(f"   - {w}")
+
+    if args.check:
+        if warnings:
+            print(f"\n❌ Verificação encerrada com {len(warnings)} aviso(s).")
+            sys.exit(1)
+        print("\n✅ Verificação concluída sem avisos!")
+        return
+
     # 1. Gera content/data.json
-    with open(DATA_JSON_PATH, 'w', encoding='utf-8') as f:
+    with open(DATA_JSON_PATH, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(site_data, f, ensure_ascii=False, indent=2)
         f.write('\n')
     print(f"✅ Gerado {os.path.relpath(DATA_JSON_PATH, ROOT_DIR)}")
@@ -289,7 +484,7 @@ if (typeof window !== 'undefined') {{
   window.SITE_DATA = SITE_DATA;
 }}
 """
-    with open(SITE_DATA_JS_PATH, 'w', encoding='utf-8') as f:
+    with open(SITE_DATA_JS_PATH, 'w', encoding='utf-8', newline='\n') as f:
         f.write(js_content)
     print(f"✅ Sincronizado {os.path.relpath(SITE_DATA_JS_PATH, ROOT_DIR)}")
 

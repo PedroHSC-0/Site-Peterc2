@@ -15,6 +15,54 @@
 
   const BLANK_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
 
+  function escapeHtml(value) {
+    if (value == null) return '';
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeUrl(url, allowHash = false) {
+    if (url == null) return '';
+    const raw = String(url).trim();
+    if (!raw) return '';
+    if (allowHash && raw.startsWith('#')) return raw;
+    const compact = raw.replace(/[\u0000-\u0020]+/g, '');
+    if (compact.startsWith('//')) return '';
+    const schemeMatch = compact.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+    if (schemeMatch) {
+      const scheme = schemeMatch[1].toLowerCase();
+      return (scheme === 'http' || scheme === 'https' || scheme === 'mailto') ? raw : '';
+    }
+    return raw;
+  }
+
+  function extractYoutubeId(raw) {
+    if (!raw) return '';
+    const str = String(raw).trim();
+    const match = str.match(/(?:youtu\.be\/|v\/|e\/|u\/\w+\/|embed\/|shorts\/|[?&]v=|^v=)([^#&?]+)/);
+    const candidate = match ? match[1] : str;
+    return /^[A-Za-z0-9_-]{6,20}$/.test(candidate) ? candidate : '';
+  }
+
+  function updateFavicon(href) {
+    if (typeof document === 'undefined' || !href) return;
+    const safeHref = sanitizeUrl(href);
+    if (!safeHref) return;
+    const favicon = document.querySelector('link[rel="icon"]');
+    if (!favicon) return;
+    const cleanPath = safeHref.split(/[?#]/)[0].toLowerCase();
+    let mimeType = 'image/webp';
+    if (cleanPath.endsWith('.png')) mimeType = 'image/png';
+    else if (cleanPath.endsWith('.jpg') || cleanPath.endsWith('.jpeg')) mimeType = 'image/jpeg';
+    else if (cleanPath.endsWith('.svg')) mimeType = 'image/svg+xml';
+    favicon.type = mimeType;
+    favicon.href = safeHref;
+  }
+
   function handleImageLoad(img) {
     if (!img) return;
     const src = img.getAttribute('src') || '';
@@ -35,12 +83,14 @@
     imgEl.classList.add('img-placeholder');
     imgEl.classList.remove('is-loaded');
     delete imgEl.dataset.fallbackApplied;
+    delete imgEl.dataset.placeholderBound;
     imgEl.alt = alt;
     imgEl.onload = () => handleImageLoad(imgEl);
     imgEl.onerror = () => handleImageError(imgEl);
     imgEl.src = BLANK_IMG;
-    if (!src) return;
-    imgEl.src = src;
+    const safeSrc = sanitizeUrl(src);
+    if (!safeSrc) return;
+    imgEl.src = safeSrc;
     if (imgEl.complete && imgEl.naturalWidth > 0) {
       imgEl.classList.add('is-loaded');
     }
@@ -76,9 +126,9 @@
    */
   function getDepthPrefix() {
     const path = (typeof location !== 'undefined' && location.pathname) ? location.pathname.replace(/\\/g, '/') : '';
-    if (/\/projetos\/[^/]+\/musicas\//i.test(path)) return '../../../';
-    if (path.includes('/projetos/musicas/')) return '../../';
-    if (path.includes('/musicas/')) return '../../../';
+    if (/\/projetos\/[^/]+\/musicas(\/|$)/i.test(path)) return '../../../';
+    if (path.includes('/projetos/musicas/') || path.endsWith('/projetos/musicas')) return '../../';
+    if (path.includes('/musicas/') || path.endsWith('/musicas')) return '../../../';
     if (/\/projetos\/(index\.html)?$/i.test(path) || path.endsWith('/projetos') || path.endsWith('/projetos/')) return '../';
     if (/\/artistas\/(index\.html)?$/i.test(path) || path.endsWith('/artistas') || path.endsWith('/artistas/')) return '../';
     if (path.includes('/artistas/') || path.includes('/projetos/')) return '../../';
@@ -108,7 +158,7 @@
     const path = (typeof location !== 'undefined' && location.pathname)
       ? location.pathname.toLowerCase().replace(/\\/g, '/')
       : '';
-    if (path.includes('/musicas/')) return 'song';
+    if (path.includes('/musicas/') || path.endsWith('/musicas')) return 'song';
     if (path.includes('/projetos/')) return 'album';
     if (path.includes('/artistas/')) return 'artist';
     if (path.includes('/sobre/') || path.endsWith('/sobre')) return 'about';
@@ -173,12 +223,13 @@
 
     if (typeof location !== 'undefined' && location.search) {
       const params = new URLSearchParams(location.search);
-      const artistParam = params.get('artist') || params.get('artista') || params.get('id');
-      if (artistParam) {
-        const lowerParam = artistParam.toLowerCase();
+      if (params.has('artist') || params.has('artista') || params.has('id')) {
+        const artistParam = (params.get('artist') || params.get('artista') || params.get('id') || '').trim().toLowerCase();
+        if (!artistParam) return null;
         for (const key of Object.keys(SITE_DATA.artists)) {
-          if (key.toLowerCase() === lowerParam) return key;
+          if (key.toLowerCase() === artistParam) return key;
         }
+        return null;
       }
     }
 
@@ -205,10 +256,10 @@
 
     if (typeof location !== 'undefined' && location.search) {
       const params = new URLSearchParams(location.search);
-      const albumParam = params.get('album') || params.get('id') || params.get('projeto');
-      if (albumParam) {
-        const found = SITE_DATA.albums.find(a => a.id === albumParam || a.id.toLowerCase() === albumParam.toLowerCase());
-        if (found) return found;
+      if (params.has('album') || params.has('id') || params.has('projeto')) {
+        const albumParam = (params.get('album') || params.get('id') || params.get('projeto') || '').trim().toLowerCase();
+        if (!albumParam) return null;
+        return SITE_DATA.albums.find(a => a.id && a.id.toLowerCase() === albumParam) || null;
       }
     }
 
@@ -280,12 +331,14 @@
     return Object.entries(contacts).map(([key, item]) => {
       if (!item) return '';
       const fallback = DEFAULT_CONTACT_INFO[key] || {};
-      const iconPath = prefix + (item.icon || fallback.icon || '');
-      const label = item.label || fallback.label || key;
-      const value = item.value || (item.url ? label : 'Em Breve');
-      if (item.url) {
+      const iconPath = escapeHtml(sanitizeUrl(prefix + (item.icon || fallback.icon || '')));
+      const rawLabel = item.label || fallback.label || key;
+      const label = escapeHtml(rawLabel);
+      const value = escapeHtml(item.value || (item.url ? rawLabel : 'Em Breve'));
+      const safeUrl = sanitizeUrl(item.url);
+      if (safeUrl) {
         return `
-          <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="contact-item clickable">
+          <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="contact-item clickable">
             <img src="${iconPath}" alt="${label}" class="icon">
             <span class="label">${label}</span>
             <span class="value">${value}</span>
@@ -296,7 +349,7 @@
           <div class="contact-item placeholder">
             <img src="${iconPath}" alt="${label}" class="icon">
             <span class="label">${label}</span>
-            <span class="value">${item.value || 'Em Breve'}</span>
+            <span class="value">${escapeHtml(item.value || 'Em Breve')}</span>
           </div>
         `;
       }
@@ -313,34 +366,33 @@
 
     const prefix = getDepthPrefix();
     const page = getCurrentPage();
-    const rawPath = (typeof location !== 'undefined' && location.pathname) ? location.pathname.toLowerCase().replace(/\\/g, '/') : '';
     const hasLocalContact = !!document.getElementById('contato');
 
     const isHome = page === 'home';
     const isSobre = page === 'about';
 
-    const homeUrl = prefix ? prefix + 'index.html' : 'index.html';
-    const sobreUrl = prefix + 'sobre/index.html';
-    const merchUrl = isHome ? '#merch' : (prefix + 'index.html#merch');
-    const contatoUrl = hasLocalContact ? '#contato' : (prefix + 'index.html#contato');
+    const homeUrl = escapeHtml(prefix ? prefix + 'index.html' : 'index.html');
+    const sobreUrl = escapeHtml(prefix + 'sobre/index.html');
+    const merchUrl = escapeHtml(isHome ? '#merch' : (prefix + 'index.html#merch'));
+    const contatoUrl = escapeHtml(hasLocalContact ? '#contato' : (prefix + 'index.html#contato'));
 
     let artistsLinksHTML = '';
     const currentArtistKey = page === 'artist' ? getCurrentArtistKey() : null;
     if (typeof SITE_DATA !== 'undefined' && SITE_DATA.artists) {
       artistsLinksHTML = Object.values(SITE_DATA.artists).map(artist => {
-        const artistUrl = prefix + getArtistPage(artist);
-        const isActive = currentArtistKey === artist.id || rawPath.includes('/' + artist.id);
-        return `<a href="${artistUrl}" class="${isActive ? 'active' : ''}">${artist.name.toUpperCase()}</a>`;
+        const artistUrl = escapeHtml(sanitizeUrl(prefix + getArtistPage(artist)));
+        const isActive = page === 'artist' && currentArtistKey === artist.id;
+        return `<a href="${artistUrl}" class="${isActive ? 'active' : ''}"${isActive ? ' aria-current="page"' : ''}>${escapeHtml((artist.name || '').toUpperCase())}</a>`;
       }).join('\n        ');
     }
 
     navContainer.innerHTML = `
       <a href="${homeUrl}" class="top-nav-logo">PIGPENFAN</a>
-      <nav class="top-nav-links">
-        <a href="${homeUrl}" class="${isHome ? 'active' : ''}">INÍCIO</a>
+      <nav class="top-nav-links" aria-label="Navegação principal">
+        <a href="${homeUrl}" class="${isHome ? 'active' : ''}"${isHome ? ' aria-current="page"' : ''}>INÍCIO</a>
         ${artistsLinksHTML}
         <a href="${merchUrl}">MERCH</a>
-        <a href="${sobreUrl}" class="${isSobre ? 'active' : ''}">SOBRE</a>
+        <a href="${sobreUrl}" class="${isSobre ? 'active' : ''}"${isSobre ? ' aria-current="page"' : ''}>SOBRE</a>
         <a href="${contatoUrl}" class="nav-contact-btn">CONTATO</a>
       </nav>
     `;
@@ -358,9 +410,8 @@
     let currentIdx = 0;
 
     function getEmbedUrl(rawYoutube) {
-      const match = String(rawYoutube || '').match(/(?:youtu\.be\/|v\/|e\/|u\/\w+\/|embed\/|v=)([^#\&\?]*)/);
-      const ytId = match ? match[1] : (rawYoutube || '');
-      return `https://www.youtube.com/embed/${ytId}`;
+      const ytId = extractYoutubeId(rawYoutube);
+      return ytId ? `https://www.youtube.com/embed/${encodeURIComponent(ytId)}` : '';
     }
 
     function scrollActiveThumbIntoView() {
@@ -386,19 +437,23 @@
       const videoEmbedUrl = getEmbedUrl(video.youtube);
 
       const iframe = document.getElementById('featured-video-iframe');
-      if (iframe && iframe.src !== videoEmbedUrl) {
-        iframe.src = videoEmbedUrl;
-        iframe.title = video.title;
+      if (iframe) {
+        if (videoEmbedUrl && iframe.src !== videoEmbedUrl) {
+          iframe.src = videoEmbedUrl;
+        } else if (!videoEmbedUrl) {
+          iframe.removeAttribute('src');
+        }
+        iframe.title = video.title || '';
       }
 
       const counter = section.querySelector('.video-carousel-counter');
       if (counter) counter.textContent = `${currentIdx + 1} / ${videos.length}`;
 
       const titleEl = section.querySelector('.video-carousel-info-title');
-      if (titleEl) titleEl.textContent = video.title;
+      if (titleEl) titleEl.textContent = video.title || '';
 
       const metaEl = section.querySelector('.video-carousel-info-meta');
-      if (metaEl) metaEl.textContent = `${video.artist} ${video.releaseDate ? '• Lançamento: ' + formatDateBR(video.releaseDate) : ''}`;
+      if (metaEl) metaEl.textContent = `${video.artist || ''} ${video.releaseDate ? '• Lançamento: ' + formatDateBR(video.releaseDate) : ''}`.trim();
 
       const descEl = section.querySelector('.video-carousel-info-desc');
       if (descEl) {
@@ -424,26 +479,34 @@
       const video = videos[currentIdx];
       const videoEmbedUrl = getEmbedUrl(video.youtube);
 
-      const thumbsHTML = videos.map((v, i) => `
-        <button 
-          class="video-carousel-thumb-card ${i === currentIdx ? 'active' : ''}" 
-          onclick="window.SiteEngine.switchFeaturedVideo(${i})"
-          title="${v.title}"
-          ${i === currentIdx ? 'aria-current="true"' : ''}
-        >
-          <img 
-            src="${v.cover ? resolveRelativePath(v.cover) : BLANK_IMG}" 
-            alt="${v.title}" 
-            class="video-carousel-thumb-cover img-placeholder"
-            loading="${i < 4 ? 'eager' : 'lazy'}"
-            decoding="async"
-            onload="window.SiteEngine.handleImageLoad(this)"
-            onerror="window.SiteEngine.handleImageError(this)"
+      const thumbsHTML = videos.map((v, i) => {
+        const thumbSrc = v.cover ? escapeHtml(sanitizeUrl(resolveRelativePath(v.cover))) : BLANK_IMG;
+        const vTitle = escapeHtml(v.title || '');
+        const vArtist = escapeHtml(v.artist || '');
+        return `
+          <button 
+            type="button"
+            class="video-carousel-thumb-card ${i === currentIdx ? 'active' : ''}" 
+            data-video-index="${i}"
+            title="${vTitle}"
+            ${i === currentIdx ? 'aria-current="true"' : ''}
           >
-          <span class="video-carousel-thumb-title">${v.title}</span>
-          <span class="video-carousel-thumb-artist">${v.artist}</span>
-        </button>
-      `).join('');
+            <img 
+              src="${thumbSrc}" 
+              alt="${vTitle}" 
+              class="video-carousel-thumb-cover img-placeholder"
+              loading="${i < 4 ? 'eager' : 'lazy'}"
+              decoding="async"
+            >
+            <span class="video-carousel-thumb-title">${vTitle}</span>
+            <span class="video-carousel-thumb-artist">${vArtist}</span>
+          </button>
+        `;
+      }).join('');
+
+      const safeTitle = escapeHtml(video.title || '');
+      const safeMeta = escapeHtml(`${video.artist || ''} ${video.releaseDate ? '• Lançamento: ' + formatDateBR(video.releaseDate) : ''}`.trim());
+      const safeDesc = escapeHtml(video.description || '');
 
       section.innerHTML = `
         <div class="video-carousel-container">
@@ -451,8 +514,8 @@
             <h2 class="video-carousel-title">Vídeos em Destaque</h2>
             <div class="video-carousel-controls">
               <span class="video-carousel-counter">${currentIdx + 1} / ${videos.length}</span>
-              <button class="video-carousel-btn" onclick="window.SiteEngine.prevFeaturedVideo()" title="Anterior">‹</button>
-              <button class="video-carousel-btn" onclick="window.SiteEngine.nextFeaturedVideo()" title="Próximo">›</button>
+              <button type="button" class="video-carousel-btn" data-video-action="prev" title="Anterior" aria-label="Vídeo anterior">‹</button>
+              <button type="button" class="video-carousel-btn" data-video-action="next" title="Próximo" aria-label="Próximo vídeo">›</button>
             </div>
           </div>
           
@@ -460,9 +523,8 @@
             <div class="video-carousel-player-wrapper">
               <iframe
                 id="featured-video-iframe"
-                src="${videoEmbedUrl}"
-                title="${video.title}"
-                frameborder="0"
+                ${videoEmbedUrl ? `src="${escapeHtml(videoEmbedUrl)}"` : ''}
+                title="${safeTitle}"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerpolicy="strict-origin-when-cross-origin"
                 allowfullscreen>
@@ -470,16 +532,16 @@
             </div>
 
             <div class="video-carousel-info">
-              <div class="video-carousel-info-title">${video.title}</div>
-              <div class="video-carousel-info-meta">${video.artist} ${video.releaseDate ? '• Lançamento: ' + formatDateBR(video.releaseDate) : ''}</div>
-              ${video.description ? `<div class="video-carousel-info-desc">${video.description}</div>` : ''}
+              <div class="video-carousel-info-title">${safeTitle}</div>
+              <div class="video-carousel-info-meta">${safeMeta}</div>
+              <div class="video-carousel-info-desc"${video.description ? '' : ' style="display: none;"'}>${safeDesc}</div>
             </div>
 
             <div class="video-carousel-thumbs-header">
               <span class="video-carousel-thumbs-label">TODOS OS VÍDEOS (${videos.length})</span>
               <div class="video-carousel-thumbs-nav" ${videos.length <= 4 ? 'style="display:none;"' : ''}>
-                <button type="button" class="video-carousel-thumbs-btn" onclick="window.SiteEngine.scrollVideoThumbs(-1)" title="Rolar anteriores">‹</button>
-                <button type="button" class="video-carousel-thumbs-btn" onclick="window.SiteEngine.scrollVideoThumbs(1)" title="Rolar próximos">›</button>
+                <button type="button" class="video-carousel-thumbs-btn" data-video-action="thumbs-prev" title="Rolar anteriores" aria-label="Rolar miniaturas anteriores">‹</button>
+                <button type="button" class="video-carousel-thumbs-btn" data-video-action="thumbs-next" title="Rolar próximos" aria-label="Rolar próximas miniaturas">›</button>
               </div>
             </div>
 
@@ -490,7 +552,30 @@
         </div>
       `;
       section.style.display = 'block';
+      initImagePlaceholders(section);
       scrollActiveThumbIntoView();
+    }
+
+    if (!section.dataset.carouselBound) {
+      section.dataset.carouselBound = '1';
+      section.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target) return;
+        const actionBtn = target.closest('[data-video-action]');
+        if (actionBtn) {
+          const action = actionBtn.dataset.videoAction;
+          if (action === 'prev') window.SiteEngine.prevFeaturedVideo();
+          else if (action === 'next') window.SiteEngine.nextFeaturedVideo();
+          else if (action === 'thumbs-prev') window.SiteEngine.scrollVideoThumbs(-1);
+          else if (action === 'thumbs-next') window.SiteEngine.scrollVideoThumbs(1);
+          return;
+        }
+        const thumbCard = target.closest('[data-video-index]');
+        if (thumbCard) {
+          const idx = Number(thumbCard.dataset.videoIndex);
+          if (!Number.isNaN(idx)) window.SiteEngine.switchFeaturedVideo(idx);
+        }
+      });
     }
 
     window.SiteEngine = window.SiteEngine || {};
@@ -539,26 +624,27 @@
     }
 
     gallery.innerHTML = recentAlbums.map((album, idx) => {
-      const coverImg = album.cover ? resolveRelativePath(album.cover) : BLANK_IMG;
-      const link = resolveRelativePath(getAlbumLink(album));
+      const coverImg = album.cover ? escapeHtml(sanitizeUrl(resolveRelativePath(album.cover))) : BLANK_IMG;
+      const link = escapeHtml(sanitizeUrl(resolveRelativePath(getAlbumLink(album))));
       const priority = idx < 4 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+      const title = escapeHtml(album.title || '');
+      const subtitle = escapeHtml(album.subtitle || '');
       return `
-        <a href="${link}" class="album-card" data-release-date="${album.releaseDate}">
+        <a href="${link}" class="album-card" data-release-date="${escapeHtml(album.releaseDate || '')}">
           <img 
             src="${coverImg}" 
-            alt="${album.title}" 
+            alt="${title}" 
             class="album-card-cover img-placeholder"
             ${priority}
             decoding="async"
-            onload="window.SiteEngine.handleImageLoad(this)"
-            onerror="window.SiteEngine.handleImageError(this)"
           >
-          <span class="album-card-title">${album.title}</span>
-          <span class="album-card-sub">${album.subtitle}</span>
+          <span class="album-card-title">${title}</span>
+          <span class="album-card-sub">${subtitle}</span>
         </a>
       `;
     }).join('');
 
+    initImagePlaceholders(gallery);
     section.style.display = 'block';
   }
 
@@ -570,20 +656,24 @@
     const gallery = document.getElementById('home-artists-gallery') || document.querySelector('.center > .artist-gallery');
     if (!gallery || typeof SITE_DATA === 'undefined' || !SITE_DATA.artists) return;
     const prefix = getDepthPrefix();
-    gallery.innerHTML = Object.values(SITE_DATA.artists).map(artist => `
-      <a href="${prefix}${getArtistPage(artist)}" class="artist-image-card">
-        <img 
-          src="${prefix}${artist.portrait || `assets/imagens/icones/${artist.id}-icon.webp`}" 
-          alt="${artist.name}" 
-          class="artist-portrait img-placeholder"
-          loading="eager"
-          decoding="async"
-          onload="window.SiteEngine.handleImageLoad(this)"
-          onerror="window.SiteEngine.handleImageError(this)"
-        >
-        <span class="artist-card-title">${artist.name}</span>
-      </a>
-    `).join('');
+    gallery.innerHTML = Object.values(SITE_DATA.artists).map(artist => {
+      const name = escapeHtml(artist.name || '');
+      const href = escapeHtml(sanitizeUrl(prefix + getArtistPage(artist)));
+      const portrait = escapeHtml(sanitizeUrl(prefix + (artist.portrait || `assets/imagens/icones/${artist.id}-icon.webp`)));
+      return `
+        <a href="${href}" class="artist-image-card">
+          <img 
+            src="${portrait}" 
+            alt="${name}" 
+            class="artist-portrait img-placeholder"
+            loading="eager"
+            decoding="async"
+          >
+          <span class="artist-card-title">${name}</span>
+        </a>
+      `;
+    }).join('');
+    initImagePlaceholders(gallery);
   }
 
   function renderHomeCollaborations() {
@@ -594,21 +684,26 @@
       'asc'
     );
     const prefix = getDepthPrefix();
-    gallery.innerHTML = collabs.map(album => `
-      <a href="${prefix}${getAlbumLink(album)}" class="album-card" data-release-date="${album.releaseDate}">
-        <img 
-          src="${album.cover ? prefix + album.cover : BLANK_IMG}" 
-          alt="${album.title}" 
-          class="album-card-cover img-placeholder"
-          loading="lazy"
-          decoding="async"
-          onload="window.SiteEngine.handleImageLoad(this)"
-          onerror="window.SiteEngine.handleImageError(this)"
-        >
-        <span class="album-card-title">${album.title}</span>
-        <span class="album-card-sub">${album.subtitle}</span>
-      </a>
-    `).join('');
+    gallery.innerHTML = collabs.map(album => {
+      const href = escapeHtml(sanitizeUrl(prefix + getAlbumLink(album)));
+      const cover = album.cover ? escapeHtml(sanitizeUrl(prefix + album.cover)) : BLANK_IMG;
+      const title = escapeHtml(album.title || '');
+      const subtitle = escapeHtml(album.subtitle || '');
+      return `
+        <a href="${href}" class="album-card" data-release-date="${escapeHtml(album.releaseDate || '')}">
+          <img 
+            src="${cover}" 
+            alt="${title}" 
+            class="album-card-cover img-placeholder"
+            loading="lazy"
+            decoding="async"
+          >
+          <span class="album-card-title">${title}</span>
+          <span class="album-card-sub">${subtitle}</span>
+        </a>
+      `;
+    }).join('');
+    initImagePlaceholders(gallery);
   }
 
   function renderHomeContacts() {
@@ -617,7 +712,7 @@
     const prefix = getDepthPrefix();
     container.innerHTML = Object.values(SITE_DATA.artists).map(artist => `
       <div class="contact-group">
-        <h3 class="contact-group-title">${artist.name}</h3>
+        <h3 class="contact-group-title">${escapeHtml(artist.name || '')}</h3>
         <div class="contact-list">
           ${renderContactItems(artist.contacts, prefix)}
         </div>
@@ -630,13 +725,56 @@
   // =========================================================
 
   function renderArtistPage() {
-    const artistKey = getCurrentArtistKey();
-    if (!artistKey || typeof SITE_DATA === 'undefined' || !SITE_DATA.artists) return;
-
-    const artist = SITE_DATA.artists[artistKey];
-    if (!artist) return;
-
     const prefix = getDepthPrefix();
+    const artistKey = getCurrentArtistKey();
+    const artist = (artistKey && typeof SITE_DATA !== 'undefined' && SITE_DATA.artists)
+      ? SITE_DATA.artists[artistKey]
+      : null;
+
+    if (typeof document !== 'undefined' && document.body) {
+      for (const cls of Array.from(document.body.classList)) {
+        if (cls.startsWith('artist-')) {
+          document.body.classList.remove(cls);
+        }
+      }
+    }
+
+    const portraitImg = document.getElementById('artist-portrait-img') || document.querySelector('.center .artist-portrait');
+    const titleEl = document.getElementById('artist-name-title') || document.querySelector('.center > h1');
+    const membersBox = document.getElementById('artist-members-box') || document.querySelector('.members-box');
+    const gallery = document.getElementById('artist-albums-gallery') || document.querySelector('.artist-projects .album-gallery');
+    const contactHeader = document.getElementById('artist-contact-header') || document.querySelector('#contato .contacts-header');
+    const contactList = document.getElementById('artist-contact-list') || document.querySelector('#contato .contact-list');
+    const contactSection = document.getElementById('contato');
+
+    if (!artist) {
+      updatePageMeta({
+        title: 'Artista não encontrado | Pigpenfan',
+        description: 'Artista não encontrado no catálogo oficial Pigpenfan.'
+      });
+      if (portraitImg) {
+        const wrapper = portraitImg.parentElement;
+        if (wrapper && wrapper.tagName !== 'MAIN' && wrapper.tagName !== 'BODY') {
+          wrapper.style.display = 'none';
+        } else {
+          portraitImg.style.display = 'none';
+        }
+      }
+      if (titleEl) titleEl.textContent = 'ARTISTA NÃO ENCONTRADO';
+      if (membersBox) membersBox.style.display = 'none';
+      if (gallery) {
+        gallery.innerHTML = `<div class="not-found-box"><p class="not-found-msg">Artista não encontrado.</p><a href="${escapeHtml(prefix + 'index.html')}" class="back">← voltar ao início</a></div>`;
+      }
+      if (contactSection) contactSection.style.display = 'none';
+      return;
+    }
+
+    if (portraitImg) {
+      const wrapper = portraitImg.parentElement;
+      if (wrapper) wrapper.style.display = '';
+      portraitImg.style.display = '';
+    }
+    if (contactSection) contactSection.style.display = '';
 
     // 1. Título e Metatags da página (SEO & Social Sharing)
     const metaTitle = `${artist.name} | Pigpenfan`;
@@ -646,42 +784,33 @@
     const metaImg = artist.portrait ? prefix + artist.portrait : '';
     updatePageMeta({ title: metaTitle, description: metaDesc, image: metaImg, type: 'profile' });
 
-    // 2. Classes do body para estilos CSS do artista
+    // 2. Classe do body para estilos CSS do artista
     if (typeof document !== 'undefined' && document.body) {
-      for (const cls of Array.from(document.body.classList)) {
-        if (cls.startsWith('artist-')) {
-          document.body.classList.remove(cls);
-        }
-      }
       document.body.classList.add(`artist-${artistKey}`);
     }
 
     // 3. Favicon da aba
-    const favicon = document.querySelector('link[rel="icon"]');
-    if (favicon && artist.portrait) {
-      favicon.href = prefix + artist.portrait;
+    if (artist.portrait) {
+      updateFavicon(prefix + artist.portrait);
     }
 
     // 4. Imagem do artista
-    const portraitImg = document.getElementById('artist-portrait-img') || document.querySelector('.center .artist-portrait');
     if (portraitImg) {
-      setImageWithPlaceholder(portraitImg, artist.portrait ? prefix + artist.portrait : '', artist.name);
+      setImageWithPlaceholder(portraitImg, artist.portrait ? prefix + artist.portrait : '', artist.name || '');
     }
 
     // 5. Nome do artista no topo
-    const titleEl = document.getElementById('artist-name-title') || document.querySelector('.center > h1');
     if (titleEl) {
-      titleEl.textContent = artist.name.toUpperCase();
+      titleEl.textContent = (artist.name || '').toUpperCase();
     }
 
     // 6. Integrantes da banda (se houver)
-    const membersBox = document.getElementById('artist-members-box') || document.querySelector('.members-box');
     if (membersBox) {
       if (artist.members && artist.members.length > 0) {
         membersBox.innerHTML = `
           <h2>INTEGRANTES</h2>
           <ul style="list-style: none; padding: 0; margin: 0; font-size: 13px; color: #cccccc; line-height: 1.8;">
-            ${artist.members.map(m => `<li><strong style="color: #ffffff;">${m.name}</strong> — ${m.role}</li>`).join('')}
+            ${artist.members.map(m => `<li><strong style="color: #ffffff;">${escapeHtml(m.name || '')}</strong> — ${escapeHtml(m.role || '')}</li>`).join('')}
           </ul>
         `;
         membersBox.style.display = 'block';
@@ -691,7 +820,6 @@
     }
 
     // 7. Lançamentos do artista
-    const gallery = document.getElementById('artist-albums-gallery') || document.querySelector('.artist-projects .album-gallery');
     if (gallery && SITE_DATA.albums) {
       const artistAlbums = sortItemsByDate(
         SITE_DATA.albums.filter(album => album.artists && album.artists.includes(artistKey)),
@@ -700,31 +828,34 @@
       if (artistAlbums.length === 0) {
         gallery.innerHTML = '<p class="merch-notice" style="display:block; width:100%; text-align:center;">Em Breve</p>';
       } else {
-        gallery.innerHTML = artistAlbums.map((album, idx) => `
-          <a href="${prefix}${getAlbumLink(album)}" class="album-card" data-release-date="${album.releaseDate}">
-            <img 
-              src="${album.cover ? prefix + album.cover : BLANK_IMG}" 
-              alt="${album.title}" 
-              class="album-card-cover img-placeholder"
-              loading="${idx < 4 ? 'eager' : 'lazy'}"
-              decoding="async"
-              onload="window.SiteEngine.handleImageLoad(this)"
-              onerror="window.SiteEngine.handleImageError(this)"
-            >
-            <span class="album-card-title">${album.title}</span>
-            <span class="album-card-sub">${album.subtitle}</span>
-          </a>
-        `).join('');
+        gallery.innerHTML = artistAlbums.map((album, idx) => {
+          const href = escapeHtml(sanitizeUrl(prefix + getAlbumLink(album)));
+          const cover = album.cover ? escapeHtml(sanitizeUrl(prefix + album.cover)) : BLANK_IMG;
+          const title = escapeHtml(album.title || '');
+          const subtitle = escapeHtml(album.subtitle || '');
+          return `
+            <a href="${href}" class="album-card" data-release-date="${escapeHtml(album.releaseDate || '')}">
+              <img 
+                src="${cover}" 
+                alt="${title}" 
+                class="album-card-cover img-placeholder"
+                loading="${idx < 4 ? 'eager' : 'lazy'}"
+                decoding="async"
+              >
+              <span class="album-card-title">${title}</span>
+              <span class="album-card-sub">${subtitle}</span>
+            </a>
+          `;
+        }).join('');
+        initImagePlaceholders(gallery);
       }
     }
 
     // 8. Seção de contato do artista
-    const contactHeader = document.getElementById('artist-contact-header') || document.querySelector('#contato .contacts-header');
     if (contactHeader) {
-      contactHeader.textContent = `CONTATO - ${artist.name.toUpperCase()}`;
+      contactHeader.textContent = `CONTATO - ${(artist.name || '').toUpperCase()}`;
     }
 
-    const contactList = document.getElementById('artist-contact-list') || document.querySelector('#contato .contact-list');
     if (contactList && artist.contacts) {
       contactList.innerHTML = renderContactItems(artist.contacts, prefix);
     }
@@ -735,13 +866,58 @@
   // =========================================================
 
   function renderAlbumPage() {
-    const path = (typeof location !== 'undefined' && location.pathname) ? location.pathname.toLowerCase().replace(/\\/g, '/') : '';
-    if (path.includes('/musicas/')) return;
-
-    const album = getCurrentAlbum();
-    if (!album) return;
+    if (getCurrentPage() !== 'album') return;
 
     const prefix = getDepthPrefix();
+    const album = getCurrentAlbum();
+
+    if (typeof document !== 'undefined' && document.body) {
+      for (const cls of Array.from(document.body.classList)) {
+        if (cls.startsWith('artist-')) document.body.classList.remove(cls);
+      }
+      if (document.body.dataset.albumClass) {
+        document.body.classList.remove(document.body.dataset.albumClass);
+        delete document.body.dataset.albumClass;
+      }
+    }
+
+    const coverImg = document.getElementById('album-cover-img') || document.querySelector('.album-detail-cover');
+    const titleEl = document.getElementById('album-title-el') || document.querySelector('.album-detail-title');
+    const subEl = document.getElementById('album-sub-el') || document.querySelector('.album-detail-sub');
+    const dateEl = document.getElementById('album-date-el') || document.querySelector('.album-detail-info .small-text');
+    const backLink = document.getElementById('album-back-link') || document.querySelector('main.center > a.back');
+    const tracklistTitle = document.getElementById('album-tracklist-title') || document.querySelector('.album-tracklist-title');
+    const platformsContainer = document.getElementById('album-platform-icons') || document.querySelector('.platform-icons');
+    const tracklistContainer = document.getElementById('tracklist-table');
+    const messageBox = document.getElementById('album-message-box');
+    const messageText = document.getElementById('album-message-text');
+
+    if (!album) {
+      updatePageMeta({
+        title: 'Projeto não encontrado | Pigpenfan',
+        description: 'Projeto não encontrado no catálogo oficial Pigpenfan.'
+      });
+      if (coverImg) coverImg.style.display = 'none';
+      if (titleEl) titleEl.textContent = 'PROJETO NÃO ENCONTRADO';
+      if (subEl) subEl.style.display = 'none';
+      if (dateEl) dateEl.style.display = 'none';
+      if (platformsContainer) platformsContainer.style.display = 'none';
+      if (tracklistTitle) tracklistTitle.style.display = 'none';
+      if (messageBox) messageBox.style.display = 'none';
+      if (backLink) {
+        backLink.href = prefix ? prefix + 'index.html' : 'index.html';
+        backLink.textContent = '← voltar ao início';
+      }
+      if (tracklistContainer) {
+        tracklistContainer.innerHTML = `<div class="not-found-box"><p class="not-found-msg">Projeto não encontrado.</p><a href="${escapeHtml(prefix ? prefix + 'index.html' : 'index.html')}" class="back">← voltar ao início</a></div>`;
+      }
+      return;
+    }
+
+    if (coverImg) coverImg.style.display = '';
+    if (subEl) subEl.style.display = '';
+    if (dateEl) dateEl.style.display = '';
+    if (tracklistTitle) tracklistTitle.style.display = '';
 
     // Metatags dinâmicas de SEO e Open Graph
     const metaTitle = `${album.title} - ${album.credit || 'Pigpenfan'}`;
@@ -751,41 +927,37 @@
     const metaImg = album.cover ? prefix + album.cover : '';
     updatePageMeta({ title: metaTitle, description: metaDesc, image: metaImg, type: 'music.album' });
 
-    if (typeof document !== 'undefined' && document.body && album.artists && album.artists.length > 0) {
-      for (const cls of Array.from(document.body.classList)) {
-        if (cls.startsWith('artist-')) document.body.classList.remove(cls);
+    if (typeof document !== 'undefined' && document.body) {
+      if (album.artists && album.artists.length > 0) {
+        document.body.classList.add(`artist-${album.artists[0]}`);
       }
-      document.body.classList.add(`artist-${album.artists[0]}`);
-      document.body.classList.add(album.id);
+      if (album.id) {
+        document.body.classList.add(album.id);
+        document.body.dataset.albumClass = album.id;
+      }
     }
 
-    const favicon = document.querySelector('link[rel="icon"]');
-    if (favicon && album.cover) {
-      favicon.href = prefix + album.cover;
+    if (album.cover) {
+      updateFavicon(prefix + album.cover);
     }
 
-    const coverImg = document.getElementById('album-cover-img') || document.querySelector('.album-detail-cover');
     if (coverImg) {
-      setImageWithPlaceholder(coverImg, album.cover ? prefix + album.cover : '', album.title);
+      setImageWithPlaceholder(coverImg, album.cover ? prefix + album.cover : '', album.title || '');
     }
 
-    const titleEl = document.getElementById('album-title-el') || document.querySelector('.album-detail-title');
     if (titleEl) {
-      titleEl.textContent = album.title;
+      titleEl.textContent = album.title || '';
     }
 
-    const subEl = document.getElementById('album-sub-el') || document.querySelector('.album-detail-sub');
     if (subEl) {
       subEl.textContent = (album.credit || album.subtitle || '').toUpperCase();
     }
 
-    const dateEl = document.getElementById('album-date-el') || document.querySelector('.album-detail-info .small-text');
     if (dateEl) {
       const dateText = album.formattedDate ? album.formattedDate : (album.releaseDate ? formatDateBR(album.releaseDate) : 'Em Breve');
       dateEl.textContent = `LANÇAMENTO: ${dateText.toUpperCase()}`;
     }
 
-    const backLink = document.getElementById('album-back-link') || document.querySelector('main.center > a.back');
     if (backLink) {
       if (album.artists && album.artists.length === 1 && SITE_DATA.artists && SITE_DATA.artists[album.artists[0]]) {
         const singleArtist = SITE_DATA.artists[album.artists[0]];
@@ -797,27 +969,27 @@
       }
     }
 
-    const tracklistTitle = document.getElementById('album-tracklist-title') || document.querySelector('.album-tracklist-title');
     if (tracklistTitle) {
       tracklistTitle.textContent = `FAIXAS DO ${(album.type || 'ÁLBUM').toUpperCase()}`;
     }
 
-    const platformsContainer = document.getElementById('album-platform-icons') || document.querySelector('.platform-icons');
     if (platformsContainer) {
       if (album.streaming && Object.keys(album.streaming).length > 0) {
         const platformMap = {
-          youtube:  { title: "Ouvir no YouTube",     icon: "assets/imagens/icones/youtube.svg" },
-          spotify:  { title: "Ouvir no Spotify",     icon: "assets/imagens/icones/spotify.svg" },
-          apple:    { title: "Ouvir na Apple Music", icon: "assets/imagens/icones/apple.svg" },
-          bandcamp: { title: "Ouvir no Bandcamp",    icon: "assets/imagens/icones/bandcamp.svg" }
+          youtube:  { label: "YouTube",     title: "Ouvir no YouTube",     icon: "assets/imagens/icones/youtube.svg" },
+          spotify:  { label: "Spotify",     title: "Ouvir no Spotify",     icon: "assets/imagens/icones/spotify.svg" },
+          apple:    { label: "Apple Music", title: "Ouvir na Apple Music", icon: "assets/imagens/icones/apple.svg" },
+          bandcamp: { label: "Bandcamp",    title: "Ouvir no Bandcamp",    icon: "assets/imagens/icones/bandcamp.svg" }
         };
         const iconsHTML = Object.entries(album.streaming)
-          .filter(([key, url]) => url && platformMap[key])
+          .filter(([key, url]) => url && platformMap[key] && sanitizeUrl(url))
           .map(([key, url]) => {
             const info = platformMap[key];
+            const safeUrl = escapeHtml(sanitizeUrl(url));
+            const iconSrc = escapeHtml(sanitizeUrl(prefix + info.icon));
             return `
-              <a href="${url}" target="_blank" rel="noopener noreferrer" title="${info.title}">
-                <img src="${prefix}${info.icon}" alt="${key}">
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(info.title)}">
+                <img src="${iconSrc}" alt="${escapeHtml(info.label)}">
               </a>
             `;
           }).join('');
@@ -829,19 +1001,15 @@
       }
     }
 
-    const tracklistContainer = document.getElementById('tracklist-table');
     if (tracklistContainer && album.tracks) {
-      const isTemplate = /\/projetos\/(index\.html)?$/i.test(path) || path.endsWith('/projetos') || path.endsWith('/projetos/');
       tracklistContainer.innerHTML = album.tracks.map((track, i) => {
         const num = String(i + 1).padStart(2, '0');
-        const actionText = track.youtube ? 'OUVIR ▶' : 'VER LETRA ▶';
-        const trackHref = isTemplate
-          ? `musicas/index.html?album=${encodeURIComponent(album.id)}&track=${encodeURIComponent(track.slug)}`
-          : `musicas/index.html?track=${encodeURIComponent(track.slug)}`;
+        const actionText = extractYoutubeId(track.youtube) ? 'OUVIR ▶' : 'VER LETRA ▶';
+        const trackHref = escapeHtml(`${prefix}projetos/musicas/index.html?album=${encodeURIComponent(album.id)}&track=${encodeURIComponent(track.slug)}`);
         return `
           <a href="${trackHref}" class="track-row">
             <span class="track-num">${num}</span>
-            <span class="track-title">${track.title}</span>
+            <span class="track-title">${escapeHtml(track.title || '')}</span>
             <span class="track-action">${actionText}</span>
           </a>
         `;
@@ -849,15 +1017,13 @@
     }
 
     // Mensagem / Notas especiais do Álbum (abaixo da tracklist)
-    const messageBox = document.getElementById('album-message-box');
-    const messageText = document.getElementById('album-message-text');
     const albumMsg = album.message || album.notes || album.description || '';
     if (messageBox && messageText) {
       if (typeof albumMsg === 'string' && albumMsg.trim()) {
-        messageText.innerHTML = albumMsg.split(/\r?\n/).join('<br>');
+        messageText.innerHTML = albumMsg.split(/\r?\n/).map(line => escapeHtml(line)).join('<br>');
         messageBox.style.display = 'block';
       } else if (Array.isArray(albumMsg) && albumMsg.length > 0) {
-        messageText.innerHTML = albumMsg.join('<br>');
+        messageText.innerHTML = albumMsg.map(line => escapeHtml(line)).join('<br>');
         messageBox.style.display = 'block';
       } else {
         messageBox.style.display = 'none';
@@ -870,13 +1036,66 @@
   // =========================================================
 
   function renderSongPlayerPage() {
-    const path = (typeof location !== 'undefined' && location.pathname) ? location.pathname.toLowerCase().replace(/\\/g, '/') : '';
-    if (!path.includes('/musicas/')) return;
-
-    const album = getCurrentAlbum();
-    if (!album || !album.tracks || album.tracks.length === 0) return;
+    if (getCurrentPage() !== 'song') return;
 
     const prefix = getDepthPrefix();
+    const album = getCurrentAlbum();
+
+    if (typeof document !== 'undefined' && document.body) {
+      for (const cls of Array.from(document.body.classList)) {
+        if (cls.startsWith('artist-')) document.body.classList.remove(cls);
+      }
+      if (document.body.dataset.albumClass) {
+        document.body.classList.remove(document.body.dataset.albumClass);
+        delete document.body.dataset.albumClass;
+      }
+    }
+
+    const titleEl = document.getElementById('track-title');
+    const artistEl = document.getElementById('track-artist');
+    const lyricsEl = document.getElementById('track-lyrics');
+    const video = document.getElementById('track-video');
+    const videoWrapper = document.getElementById('track-video-wrapper');
+    const placeholder = document.getElementById('track-placeholder');
+    const albumInfoEl = document.getElementById('track-album-info') || document.querySelector('.album-detail-container > .small-text:not(#track-artist)');
+    const backLink = document.getElementById('track-back-link') || document.querySelector('main.center > a.back');
+    const trackNav = document.querySelector('.track-nav');
+
+    if (!album || !album.tracks || album.tracks.length === 0) {
+      updatePageMeta({
+        title: 'Faixa não encontrada | Pigpenfan',
+        description: 'Faixa não encontrada no catálogo oficial Pigpenfan.'
+      });
+      if (titleEl) titleEl.textContent = 'FAIXA NÃO ENCONTRADA';
+      if (artistEl) {
+        artistEl.textContent = '';
+        artistEl.style.display = 'none';
+      }
+      if (lyricsEl) {
+        lyricsEl.textContent = '';
+        lyricsEl.style.display = 'none';
+      }
+      if (video) {
+        video.removeAttribute('src');
+        video.title = '';
+      }
+      if (videoWrapper) videoWrapper.style.display = 'none';
+      if (placeholder) placeholder.style.display = 'none';
+      if (trackNav) trackNav.style.display = 'none';
+      if (backLink) {
+        backLink.href = prefix ? prefix + 'index.html' : 'index.html';
+        backLink.textContent = '← voltar ao início';
+      }
+      if (albumInfoEl) {
+        albumInfoEl.innerHTML = '<div class="not-found-box"><p class="not-found-msg">Faixa não encontrada.</p></div>';
+        albumInfoEl.style.display = 'block';
+      }
+      return;
+    }
+
+    if (artistEl) artistEl.style.display = '';
+    if (albumInfoEl) albumInfoEl.style.display = '';
+
     const params = new URLSearchParams(location.search);
     const slug = params.get('track');
 
@@ -892,64 +1111,65 @@
     const metaImg = album.cover ? prefix + album.cover : '';
     updatePageMeta({ title: metaTitle, description: metaDesc, image: metaImg, type: 'music.song' });
 
-    if (typeof document !== 'undefined' && document.body && album.artists && album.artists.length > 0) {
-      for (const cls of Array.from(document.body.classList)) {
-        if (cls.startsWith('artist-')) document.body.classList.remove(cls);
+    if (typeof document !== 'undefined' && document.body) {
+      if (album.artists && album.artists.length > 0) {
+        document.body.classList.add(`artist-${album.artists[0]}`);
       }
-      document.body.classList.add(`artist-${album.artists[0]}`);
-      document.body.classList.add(album.id);
+      if (album.id) {
+        document.body.classList.add(album.id);
+        document.body.dataset.albumClass = album.id;
+      }
     }
 
-    const favicon = document.querySelector('link[rel="icon"]');
-    if (favicon && album.cover) {
-      favicon.href = prefix + album.cover;
+    if (album.cover) {
+      updateFavicon(prefix + album.cover);
     }
-    
-    const titleEl = document.getElementById('track-title');
-    const artistEl = document.getElementById('track-artist');
-    const lyricsEl = document.getElementById('track-lyrics');
 
-    if (titleEl) titleEl.textContent = track.title;
-    if (artistEl) artistEl.textContent = track.artist;
-    if (lyricsEl) lyricsEl.textContent = track.lyrics ? track.lyrics.trim() : '';
-
-    const video = document.getElementById('track-video');
-    const videoWrapper = document.getElementById('track-video-wrapper');
-    const placeholder = document.getElementById('track-placeholder');
+    if (titleEl) titleEl.textContent = track.title || '';
+    if (artistEl) artistEl.textContent = track.artist || '';
+    if (lyricsEl) {
+      const cleanLyrics = track.lyrics ? String(track.lyrics).trim() : '';
+      lyricsEl.textContent = cleanLyrics;
+      lyricsEl.style.display = cleanLyrics ? 'block' : 'none';
+    }
 
     const placeholderImg = document.getElementById('track-placeholder-img') || (placeholder ? placeholder.querySelector('img') : null);
     if (placeholderImg) {
-      setImageWithPlaceholder(placeholderImg, album.cover ? prefix + album.cover : '', album.title);
+      setImageWithPlaceholder(placeholderImg, album.cover ? prefix + album.cover : '', album.title || '');
     }
 
-    const albumInfoEl = document.getElementById('track-album-info') || document.querySelector('.album-detail-container > .small-text:not(#track-artist)');
     if (albumInfoEl) {
       const typeLabel = album.type || 'Álbum';
-      const prodCredit = album.credit || track.artist;
-      albumInfoEl.innerHTML = `${typeLabel}: ${album.title} <br> Written and produced by ${prodCredit}`;
+      const prodCredit = album.credit || track.artist || '';
+      albumInfoEl.innerHTML = `${escapeHtml(typeLabel)}: ${escapeHtml(album.title || '')} <br> Written and produced by ${escapeHtml(prodCredit)}`;
     }
 
-    const isTemplate = path.includes('/projetos/musicas/');
-    const backLink = document.getElementById('track-back-link') || document.querySelector('main.center > a.back');
     if (backLink) {
-      backLink.href = isTemplate ? `../index.html?id=${encodeURIComponent(album.id)}` : '../index.html';
+      backLink.href = `${prefix}projetos/index.html?id=${encodeURIComponent(album.id)}`;
       backLink.textContent = '← voltar';
     }
 
+    const ytId = extractYoutubeId(track.youtube);
     if (videoWrapper && placeholder) {
-      if (track.youtube) {
+      if (ytId) {
         if (video) {
-          const ytMatch = String(track.youtube).match(/(?:youtu\.be\/|v\/|e\/|u\/\w+\/|embed\/|v=)([^#\&\?]*)/);
-          const ytId = ytMatch ? ytMatch[1] : track.youtube;
-          video.src = 'https://www.youtube.com/embed/' + ytId;
-          video.title = track.title;
+          video.src = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}`;
+          video.title = track.title || '';
         }
         videoWrapper.style.display = 'flex';
         placeholder.style.display = 'none';
       } else {
+        if (video) {
+          video.removeAttribute('src');
+          video.title = '';
+        }
         videoWrapper.style.display = 'none';
         placeholder.style.display = 'block';
       }
+    }
+
+    if (trackNav) {
+      trackNav.style.display = album.tracks.length <= 1 ? 'none' : 'flex';
     }
 
     const prevTrack = album.tracks[(idx - 1 + album.tracks.length) % album.tracks.length];
@@ -958,12 +1178,12 @@
     const prevEl = document.getElementById('track-prev');
     const nextEl = document.getElementById('track-next');
 
-    const albumParam = isTemplate ? `&album=${encodeURIComponent(album.id)}` : '';
-    if (prevEl) prevEl.href = '?track=' + encodeURIComponent(prevTrack.slug) + albumParam;
-    if (nextEl) nextEl.href = '?track=' + encodeURIComponent(nextTrack.slug) + albumParam;
+    const queryFor = (t) => `?album=${encodeURIComponent(album.id)}&track=${encodeURIComponent(t.slug)}`;
+    if (prevEl) prevEl.href = queryFor(prevTrack);
+    if (nextEl) nextEl.href = queryFor(nextTrack);
 
     try {
-      history.replaceState(null, '', '?track=' + encodeURIComponent(track.slug) + albumParam);
+      history.replaceState(null, '', queryFor(track));
     } catch (e) {
       // Ignora erro em contexto de arquivo local (file://)
     }
@@ -997,7 +1217,10 @@
 
     if (!bgUrl) return;
 
-    const safePath = encodeURI(resolveRelativePath(bgUrl));
+    const resolvedBg = sanitizeUrl(resolveRelativePath(bgUrl));
+    if (!resolvedBg) return;
+
+    const safePath = encodeURI(resolvedBg);
 
     let bgOverlay = document.getElementById('page-bg-overlay');
     if (!bgOverlay && typeof document !== 'undefined' && document.body) {
@@ -1006,22 +1229,12 @@
       document.body.prepend(bgOverlay);
     }
 
-    const applyStyles = () => {
-      if (bgOverlay) {
-        bgOverlay.style.backgroundImage = `url("${safePath}")`;
-        bgOverlay.classList.add('loaded');
-      }
-      if (typeof document !== 'undefined' && document.body) {
-        document.body.style.setProperty('--bg-image', `url("${safePath}")`);
-      }
-    };
-
-    applyStyles();
-
-    if (typeof Image !== 'undefined') {
-      const imgLoader = new Image();
-      imgLoader.src = safePath;
-      imgLoader.onload = applyStyles;
+    if (bgOverlay) {
+      bgOverlay.style.backgroundImage = `url("${safePath}")`;
+      bgOverlay.classList.add('loaded');
+    }
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.style.setProperty('--bg-image', `url("${safePath}")`);
     }
   }
 
@@ -1056,31 +1269,37 @@
         <div class="merch-track-header">
           <span class="merch-counter">${items.length} ${items.length === 1 ? 'item' : 'itens'}</span>
           <div class="merch-track-nav">
-            <button class="merch-track-btn" onclick="window.SiteEngine.scrollMerch(-1)" title="Anterior">‹</button>
-            <button class="merch-track-btn" onclick="window.SiteEngine.scrollMerch(1)" title="Próximo">›</button>
+            <button type="button" class="merch-track-btn" data-merch-scroll="-1" title="Anterior" aria-label="Itens anteriores">‹</button>
+            <button type="button" class="merch-track-btn" data-merch-scroll="1" title="Próximo" aria-label="Próximos itens">›</button>
           </div>
         </div>
         <div class="merch-track" id="merch-track">
-          ${items.map(item => `
-            <a href="${item.link || '#'}" class="album-card merch-card" ${item.link && item.link.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}>
-              <img 
-                src="${item.image ? prefix + item.image : BLANK_IMG}" 
-                alt="${item.title}" 
-                class="album-card-cover img-placeholder"
-                loading="lazy"
-                decoding="async"
-                onload="window.SiteEngine.handleImageLoad(this)"
-                onerror="window.SiteEngine.handleImageError(this)"
-              >
-              <span class="album-card-title">${item.title}</span>
-              <span class="album-card-sub">${item.subtitle || item.status || 'Em Breve'}</span>
-            </a>
-          `).join('')}
+          ${items.map(item => {
+            const safeLink = sanitizeUrl(item.link, true) || '#';
+            const isExternal = safeLink.startsWith('http://') || safeLink.startsWith('https://');
+            const imgSrc = item.image ? escapeHtml(sanitizeUrl(prefix + item.image)) : BLANK_IMG;
+            const title = escapeHtml(item.title || '');
+            const sub = escapeHtml(item.subtitle || item.status || 'Em Breve');
+            return `
+              <a href="${escapeHtml(safeLink)}" class="album-card merch-card" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''}>
+                <img 
+                  src="${imgSrc}" 
+                  alt="${title}" 
+                  class="album-card-cover img-placeholder"
+                  loading="lazy"
+                  decoding="async"
+                >
+                <span class="album-card-title">${title}</span>
+                <span class="album-card-sub">${sub}</span>
+              </a>
+            `;
+          }).join('')}
         </div>
       </div>
     `;
     wrapper.style.display = 'block';
     section.style.display = 'block';
+    initImagePlaceholders(wrapper);
 
     window.SiteEngine = window.SiteEngine || {};
     window.SiteEngine.scrollMerch = function(direction) {
@@ -1089,6 +1308,19 @@
         track.scrollBy({ left: direction * 220, behavior: 'smooth' });
       }
     };
+
+    if (!wrapper.dataset.merchBound) {
+      wrapper.dataset.merchBound = '1';
+      wrapper.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        const btn = target ? target.closest('[data-merch-scroll]') : null;
+        if (!btn) return;
+        const dir = Number(btn.dataset.merchScroll);
+        if (!Number.isNaN(dir)) {
+          window.SiteEngine.scrollMerch(dir);
+        }
+      });
+    }
   }
 
   // =========================================================
@@ -1098,6 +1330,7 @@
   let activeGalleryId = null;
   let currentLightboxIdx = 0;
   let galleryEvents = [];
+  let lastFocusedElement = null;
 
   function getActiveGalleryPhotos() {
     const event = galleryEvents.find(e => e.id === activeGalleryId);
@@ -1142,10 +1375,25 @@
     const modal = document.getElementById('image-lightbox-modal');
     if (!modal) return;
 
+    if (modal.style.display !== 'flex' && typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      lastFocusedElement = document.activeElement;
+    }
+
+    const prevBtn = modal.querySelector('.lightbox-prev-btn');
+    const nextBtn = modal.querySelector('.lightbox-next-btn');
+    const navDisplay = photos.length <= 1 ? 'none' : 'flex';
+    if (prevBtn) prevBtn.style.display = navDisplay;
+    if (nextBtn) nextBtn.style.display = navDisplay;
+
     updateLightboxView();
     modal.style.display = 'flex';
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+
+    const closeBtn = modal.querySelector('.lightbox-close-btn');
+    if (closeBtn && typeof closeBtn.focus === 'function') {
+      closeBtn.focus();
+    }
   }
 
   function closeImageLightbox() {
@@ -1160,6 +1408,10 @@
       imgEl.src = BLANK_IMG;
       imgEl.alt = '';
     }
+    if (lastFocusedElement && typeof lastFocusedElement.focus === 'function' && lastFocusedElement.isConnected) {
+      lastFocusedElement.focus();
+    }
+    lastFocusedElement = null;
   }
 
   function prevLightboxImage() {
@@ -1195,19 +1447,19 @@
     if (!photos || photos.length === 0) {
       return '<p class="gallery-notice">Em Breve</p>';
     }
+    const safeEventId = escapeHtml(eventId || '');
     return photos.map((item, index) => {
       const imgPath = typeof item === 'string' ? item : (item.image || '');
+      const imgSrc = imgPath ? escapeHtml(sanitizeUrl(prefix + imgPath)) : BLANK_IMG;
       return `
-        <div class="gallery-carousel-card" onclick="window.SiteEngine.openImageLightbox('${eventId}', ${index})" role="button" tabindex="0" title="Clique para ampliar" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.SiteEngine.openImageLightbox('${eventId}', ${index});}">
+        <div class="gallery-carousel-card" data-lightbox-event="${safeEventId}" data-lightbox-index="${index}" role="button" tabindex="0" title="Clique para ampliar" aria-label="Ampliar foto ${index + 1}">
           <div class="gallery-carousel-cover-wrap">
             <img 
-              src="${imgPath ? prefix + imgPath : BLANK_IMG}" 
+              src="${imgSrc}" 
               alt="Foto ${index + 1}" 
               class="gallery-carousel-cover img-placeholder" 
               loading="lazy"
               decoding="async"
-              onload="window.SiteEngine.handleImageLoad(this)"
-              onerror="window.SiteEngine.handleImageError(this)"
             >
           </div>
         </div>
@@ -1275,30 +1527,75 @@
     wrapper.innerHTML = `
       <div class="gallery-carousel-header">
         <div class="gallery-event-tabs" role="tablist" aria-label="Selecione o show">
-          ${galleryEvents.map((event) => `
-            <button type="button"
-              class="gallery-event-tab-btn ${event.id === activeGalleryId ? 'active' : ''}"
-              id="gallery-tab-${event.id}"
-              role="tab"
-              aria-selected="${event.id === activeGalleryId ? 'true' : 'false'}"
-              onclick="window.SiteEngine.switchGalleryEvent('${event.id}')">
-              <span class="gallery-tab-title">${event.title || 'Show'}</span>
-              ${event.formattedDate ? `<span class="gallery-tab-sep">&bull;</span><span class="gallery-tab-date">${event.formattedDate}</span>` : ''}
-            </button>
-          `).join('')}
+          ${galleryEvents.map((event) => {
+            const safeId = escapeHtml(event.id || '');
+            const formattedDate = event.formattedDate || (event.date ? formatDateBR(event.date) : '');
+            return `
+              <button type="button"
+                class="gallery-event-tab-btn ${event.id === activeGalleryId ? 'active' : ''}"
+                id="gallery-tab-${safeId}"
+                role="tab"
+                aria-controls="gallery-carousel-track"
+                aria-selected="${event.id === activeGalleryId ? 'true' : 'false'}"
+                data-gallery-event="${safeId}">
+                <span class="gallery-tab-title">${escapeHtml(event.title || 'Show')}</span>
+                ${formattedDate ? `<span class="gallery-tab-sep">&bull;</span><span class="gallery-tab-date">${escapeHtml(formattedDate)}</span>` : ''}
+              </button>
+            `;
+          }).join('')}
         </div>
 
         <div class="gallery-carousel-controls">
           <span class="gallery-carousel-counter" id="gallery-carousel-counter">${activePhotos.length > 0 ? `1 / ${activePhotos.length}` : '0 / 0'}</span>
-          <button type="button" class="gallery-carousel-btn" onclick="window.SiteEngine.scrollAboutGallery(-1)" title="Anterior">‹</button>
-          <button type="button" class="gallery-carousel-btn" onclick="window.SiteEngine.scrollAboutGallery(1)" title="Próximo">›</button>
+          <button type="button" class="gallery-carousel-btn" data-gallery-scroll="-1" title="Anterior" aria-label="Foto anterior">‹</button>
+          <button type="button" class="gallery-carousel-btn" data-gallery-scroll="1" title="Próximo" aria-label="Próxima foto">›</button>
         </div>
       </div>
 
-      <div class="gallery-carousel-track" id="gallery-carousel-track" tabindex="0" aria-label="Carrossel de fotos">
+      <div class="gallery-carousel-track" id="gallery-carousel-track" role="tabpanel" tabindex="0" aria-label="Carrossel de fotos">
         ${renderGalleryCards(activePhotos, prefix, activeEvent.id)}
       </div>
     `;
+
+    initImagePlaceholders(wrapper);
+
+    if (!wrapper.dataset.galleryBound) {
+      wrapper.dataset.galleryBound = '1';
+      wrapper.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target) return;
+        const tabBtn = target.closest('[data-gallery-event]');
+        if (tabBtn) {
+          window.SiteEngine.switchGalleryEvent(tabBtn.dataset.galleryEvent);
+          return;
+        }
+        const scrollBtn = target.closest('[data-gallery-scroll]');
+        if (scrollBtn) {
+          const dir = Number(scrollBtn.dataset.galleryScroll);
+          if (!Number.isNaN(dir)) window.SiteEngine.scrollAboutGallery(dir);
+          return;
+        }
+        const photoCard = target.closest('[data-lightbox-index]');
+        if (photoCard) {
+          const idx = Number(photoCard.dataset.lightboxIndex);
+          if (!Number.isNaN(idx)) {
+            window.SiteEngine.openImageLightbox(photoCard.dataset.lightboxEvent, idx);
+          }
+        }
+      });
+
+      wrapper.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const target = e.target instanceof Element ? e.target : null;
+        const photoCard = target ? target.closest('[data-lightbox-index]') : null;
+        if (!photoCard) return;
+        e.preventDefault();
+        const idx = Number(photoCard.dataset.lightboxIndex);
+        if (!Number.isNaN(idx)) {
+          window.SiteEngine.openImageLightbox(photoCard.dataset.lightboxEvent, idx);
+        }
+      });
+    }
 
     const track = document.getElementById('gallery-carousel-track');
     const counter = document.getElementById('gallery-carousel-counter');
@@ -1306,6 +1603,10 @@
       track.addEventListener('scroll', () => {
         const photos = getActiveGalleryPhotos();
         if (photos.length === 0) return;
+        if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 2) {
+          counter.textContent = `${photos.length} / ${photos.length}`;
+          return;
+        }
         const card = track.querySelector('.gallery-carousel-card');
         if (!card) return;
         const cardWidth = card.offsetWidth + 20;
@@ -1319,20 +1620,24 @@
     const gallery = document.getElementById('about-artists-gallery');
     if (gallery && typeof SITE_DATA !== 'undefined' && SITE_DATA.artists) {
       const prefix = getDepthPrefix();
-      gallery.innerHTML = Object.values(SITE_DATA.artists).map(artist => `
-        <a href="${prefix}${getArtistPage(artist)}" class="artist-image-card">
-          <img 
-            src="${prefix}${artist.portrait || `assets/imagens/icones/${artist.id}-icon.webp`}" 
-            alt="${artist.name}" 
-            class="artist-portrait img-placeholder"
-            loading="lazy"
-            decoding="async"
-            onload="window.SiteEngine.handleImageLoad(this)"
-            onerror="window.SiteEngine.handleImageError(this)"
-          >
-          <span class="artist-card-title">${artist.name}</span>
-        </a>
-      `).join('');
+      gallery.innerHTML = Object.values(SITE_DATA.artists).map(artist => {
+        const href = escapeHtml(sanitizeUrl(prefix + getArtistPage(artist)));
+        const portrait = escapeHtml(sanitizeUrl(prefix + (artist.portrait || `assets/imagens/icones/${artist.id}-icon.webp`)));
+        const name = escapeHtml(artist.name || '');
+        return `
+          <a href="${href}" class="artist-image-card">
+            <img 
+              src="${portrait}" 
+              alt="${name}" 
+              class="artist-portrait img-placeholder"
+              loading="lazy"
+              decoding="async"
+            >
+            <span class="artist-card-title">${name}</span>
+          </a>
+        `;
+      }).join('');
+      initImagePlaceholders(gallery);
     }
 
     const textContainer = document.getElementById('about-text-container');
@@ -1343,7 +1648,7 @@
             .split(/\r?\n\s*\r?\n/)
             .map(p => p.replace(/\s+/g, ' ').trim())
             .filter(Boolean);
-      textContainer.innerHTML = paragraphs.map(paragraph => `<p class="about-text">${paragraph}</p>`).join('');
+      textContainer.innerHTML = paragraphs.map(paragraph => `<p class="about-text">${escapeHtml(paragraph)}</p>`).join('');
     }
 
     renderAboutGallery();
@@ -1376,8 +1681,10 @@
         if (e.key === 'Escape') {
           closeImageLightbox();
         } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
           prevLightboxImage();
         } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
           nextLightboxImage();
         }
       });
@@ -1496,7 +1803,8 @@
         img.classList.add('is-loaded');
       } else if (img.complete && img.naturalWidth === 0) {
         handleImageError(img);
-      } else {
+      } else if (img.dataset.placeholderBound !== '1') {
+        img.dataset.placeholderBound = '1';
         img.addEventListener('load', () => handleImageLoad(img), { once: true });
         img.addEventListener('error', () => handleImageError(img), { once: true });
       }

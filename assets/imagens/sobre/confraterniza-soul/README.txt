@@ -7,5 +7,5 @@ Fotos disponíveis nesta pasta:
 Data do show: 06/09/2026 (06/09/26)
 Local: Evento beneficente em parceria com a Kasa Soul
 
-Todas as fotos estão integradas na chave "aboutGalleries" em assets/js/site-data.js
-e são exibidas com o seletor interativo na página Sobre!
+Todas as fotos estão cadastradas na chave "aboutGalleries" em content/sobre.json
+(compilado por scripts/build.py) e são exibidas com o seletor interativo na página Sobre!

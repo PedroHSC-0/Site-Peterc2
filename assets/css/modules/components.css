@@ -119,45 +119,12 @@
   transition: none;
 }
 
-.portrait-placeholder {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border: none;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 10px;
-  padding: 15px;
-  text-align: center;
-}
-
-.portrait-placeholder span {
-  font-size: 11px;
-  color: #666666;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
-.portrait-placeholder .add-img-hint {
-  font-size: 10px;
-  color: #444444;
-  margin-top: 6px;
-}
-
 .artist-card-title {
   font-size: 15px;
   letter-spacing: 2px;
   color: #dddddd;
   text-transform: uppercase;
   margin-top: 4px;
-}
-
-.artist-card-sub {
-  font-size: 11px;
-  color: #666666;
-  margin-top: 2px;
 }
 
 /* ---- GRADE DE CAPAS DE ÁLBUNS CLICÁVEIS ---- */
@@ -246,6 +213,7 @@ img {
   background: transparent;
   border: none;
   padding: 0;
+  scroll-margin-top: 90px;
 }
 
 .contacts-header {
@@ -333,29 +301,8 @@ img {
 }
 
 /* =========================================================
-   4. PLAYER, FAIXAS, LETRAS & CAPAS DE ÁLBUM (CENTRALIZADOS)
+   4. PLAYER, LETRAS & CAPAS DE ÁLBUM (CENTRALIZADOS)
    ========================================================= */
-.tracklist {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-}
-
-.tracklist a {
-  display: block;
-  margin: 6px 0;
-  word-break: break-word;
-  text-align: center;
-  transition: none;
-}
-
-audio {
-  width: 100%;
-  margin-top: 20px;
-  filter: grayscale(1);
-}
-
 .music-section {
   width: 100%;
   display: flex;
@@ -484,6 +431,11 @@ audio {
 
   .contacts-section {
     padding: 18px 14px;
+  }
+
+  .contacts-section,
+  .merch-section {
+    scroll-margin-top: 120px;
   }
 
   .contact-item {
@@ -777,53 +729,14 @@ audio {
 }
 
 /* =========================================================
-   CONTAINER DO ARTISTA (FOTO DE PERFIL E NOME - DIRETO & LIMPO)
-   ========================================================= */
-.artist-header-box {
-  width: 100%;
-  max-width: 500px;
-  margin: 20px auto 10px auto;
-  background: transparent;
-  border: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.artist-header-box .artist-portrait {
-  width: 160px;
-  max-width: 160px;
-  height: 160px;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  border: none;
-  margin-bottom: 12px;
-}
-
-.artist-header-title {
-  font-family: 'Fake Smiths', sans-serif;
-  font-size: 24px;
-  color: #ffffff;
-  margin: 0 0 4px 0;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-
-.artist-header-role {
-  font-size: 12px;
-  color: #888888;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  margin: 0;
-}
-
-/* =========================================================
    SEÇÃO DE MERCH / PRODUTOS (ESTILO SECO & MINIMALISTA)
    ========================================================= */
 .merch-section {
-  scroll-margin-top: 80px;
+  scroll-margin-top: 90px;
+}
+
+.merch-card .album-card-sub {
+  white-space: pre-line;
 }
 
 .merch-notice {
@@ -934,8 +847,7 @@ audio {
 /* =========================================================
    PÁGINA SOBRE (ESTILO SECO & MINIMALISTA)
    ========================================================= */
-.about-artists-section,
-.about-projects-section {
+.about-artists-section {
   width: 100%;
   max-width: 900px;
   margin-top: 25px;
@@ -1133,29 +1045,6 @@ audio {
   background-color: transparent;
 }
 
-.gallery-carousel-card-title {
-  font-size: 13px;
-  letter-spacing: 2px;
-  color: #dddddd;
-  text-transform: uppercase;
-  text-align: center;
-  width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.gallery-carousel-card-sub {
-  font-size: 11px;
-  color: #666666;
-  margin-top: 2px;
-  text-align: center;
-  width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* =========================================================
    MODAL DE IMAGEM AMPLIADA (LIGHTBOX / TAMANHO TOTAL)
    ========================================================= */
@@ -1284,22 +1173,6 @@ audio {
   text-align: center;
   max-width: 800px;
   padding: 0 10px;
-}
-
-.lightbox-title {
-  font-family: 'Fake Smiths', sans-serif;
-  font-size: 16px;
-  color: #ffffff;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-bottom: 4px;
-}
-
-.lightbox-subtitle {
-  font-size: 12px;
-  color: #aaaaaa;
-  letter-spacing: 0.5px;
-  line-height: 1.4;
 }
 
 .lightbox-counter {
