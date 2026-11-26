@@ -297,10 +297,14 @@
     youtube:   { label: "YouTube",   icon: "assets/imagens/icones/youtube.svg" },
     spotify:   { label: "Spotify",   icon: "assets/imagens/icones/spotify.svg" },
     apple:     { label: "Apple Music", icon: "assets/imagens/icones/apple.svg" },
-    bandcamp:  { label: "Bandcamp",  icon: "assets/imagens/icones/bandcamp.svg" },
-    bandcamp1: { label: "Bandcamp",  icon: "assets/imagens/icones/bandcamp.svg" },
-    bandcamp2: { label: "Bandcamp",  icon: "assets/imagens/icones/bandcamp.svg" }
+    bandcamp:  { label: "Bandcamp",  icon: "assets/imagens/icones/bandcamp.svg" }
   };
+
+  function getDefaultContactInfo(key) {
+    if (DEFAULT_CONTACT_INFO[key]) return DEFAULT_CONTACT_INFO[key];
+    if (/^bandcamp\d*$/i.test(key)) return DEFAULT_CONTACT_INFO.bandcamp;
+    return {};
+  }
 
   /**
    * Retorna a URL da página do artista (calculada dinamicamente a partir do id caso omitida).
@@ -330,7 +334,7 @@
     if (!contacts) return '';
     return Object.entries(contacts).map(([key, item]) => {
       if (!item) return '';
-      const fallback = DEFAULT_CONTACT_INFO[key] || {};
+      const fallback = getDefaultContactInfo(key);
       const iconPath = escapeHtml(sanitizeUrl(prefix + (item.icon || fallback.icon || '')));
       const rawLabel = item.label || fallback.label || key;
       const label = escapeHtml(rawLabel);

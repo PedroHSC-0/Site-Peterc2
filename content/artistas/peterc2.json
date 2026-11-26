@@ -29,10 +29,16 @@
       "url": "https://music.apple.com/br/artist/peterc2/1809169453",
       "icon": "assets/imagens/icones/apple.svg"
     },
-    "bandcamp": {
+    "bandcamp1": {
       "label": "Bandcamp",
-      "value": "peterc2.bandcamp.com",
+      "value": "peterc2",
       "url": "https://peterc2.bandcamp.com/",
+      "icon": "assets/imagens/icones/bandcamp.svg"
+    },
+    "bandcamp2": {
+      "label": "Bandcamp",
+      "value": "TODESLITURGIE",
+      "url": "https://todesliturgie.bandcamp.com/album/liturgies-of-heresy",
       "icon": "assets/imagens/icones/bandcamp.svg"
     }
   }

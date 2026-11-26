@@ -216,10 +216,16 @@ const SITE_DATA = {
           "url": "https://music.apple.com/br/artist/peterc2/1809169453",
           "icon": "assets/imagens/icones/apple.svg"
         },
-        "bandcamp": {
+        "bandcamp1": {
           "label": "Bandcamp",
-          "value": "peterc2.bandcamp.com",
+          "value": "peterc2",
           "url": "https://peterc2.bandcamp.com/",
+          "icon": "assets/imagens/icones/bandcamp.svg"
+        },
+        "bandcamp2": {
+          "label": "Bandcamp",
+          "value": "TODESLITURGIE",
+          "url": "https://todesliturgie.bandcamp.com/album/liturgies-of-heresy",
           "icon": "assets/imagens/icones/bandcamp.svg"
         }
       },
@@ -267,6 +273,12 @@ const SITE_DATA = {
           "value": "o sonho da razão produz monstros",
           "url": "https://osonhodarazoproduzmonstros.bandcamp.com/album/last-time-and-big-evening-and-if-we-say-goodbye-to-the-trauma-nightmare",
           "icon": "assets/imagens/icones/bandcamp.svg"
+        },
+        "bandcamp3": {
+          "label": "Bandcamp",
+          "value": "TODESLITURGIE",
+          "url": "https://todesliturgie.bandcamp.com/album/liturgies-of-heresy",
+          "icon": "assets/imagens/icones/bandcamp.svg"
         }
       },
       "page": "artistas/index.html?id=pietrawrr"
@@ -285,7 +297,7 @@ const SITE_DATA = {
         "peterc2"
       ],
       "streaming": {},
-      "message": "Minha comemoração dos meus 21 anos é com esse álbum. Me cansei de trabalhar nessas músicas. Selecionei as melhores ideias que tive depois do The Ocean Trench. Percebi que comecei a usar ainda mais o Big Muff, até quando a música não pedia. O álbum era pra ser maior, descartei muitas músicas.",
+      "message": "Minha comemoração dos meus 21 anos é com esse álbum. Selecionei as melhores ideias que tive depois do The Ocean Trench. Comecei a usar ainda mais o Big Muff, pretendo usar ainda mais futuramente.",
       "tracks": [
         {
           "slug": "pull-back-the-ancients-its-calling-you",
@@ -361,6 +373,73 @@ const SITE_DATA = {
       "formattedDate": "28/11/2026",
       "subtitle": "Peterc2 • 28/11/2026",
       "link": "projetos/index.html?id=rescue-cosmic"
+    },
+    {
+      "id": "liturgies-of-heresy",
+      "title": "Liturgies of Heresy",
+      "credit": "TODESLITURGIE",
+      "type": "album",
+      "releaseDate": "2026-11-25",
+      "cover": "assets/imagens/capas/liturgies-of-heresy-cover.webp",
+      "background": "assets/imagens/background/background-4.webp",
+      "artists": [
+        "peterc2",
+        "pietrawrr"
+      ],
+      "streaming": {
+        "spotify": "",
+        "apple": "",
+        "youtube": "",
+        "bandcamp": "https://todesliturgie.bandcamp.com/album/liturgies-of-heresy"
+      },
+      "message": "Noise jam feita no dia 21/11/2026 por Peterc2 e Pietrawrr com participação de be_cruz",
+      "tracks": [
+        {
+          "slug": "eschatological",
+          "title": "Eschatological",
+          "artist": "TODESLITURGIE",
+          "youtube": "",
+          "lyrics": "..."
+        },
+        {
+          "slug": "dehumanization-ritual",
+          "title": "Dehumanization Ritual",
+          "artist": "TODESLITURGIE",
+          "youtube": "",
+          "lyrics": "..."
+        },
+        {
+          "slug": "vomiting-up-my-lungs",
+          "title": "Vomiting Up My Lungs",
+          "artist": "TODESLITURGIE",
+          "youtube": "",
+          "lyrics": "..."
+        },
+        {
+          "slug": "first-impact",
+          "title": "First Impact",
+          "artist": "TODESLITURGIE",
+          "youtube": "",
+          "lyrics": "..."
+        },
+        {
+          "slug": "second-impact",
+          "title": "Second Impact",
+          "artist": "TODESLITURGIE",
+          "youtube": "",
+          "lyrics": "..."
+        },
+        {
+          "slug": "third-impact",
+          "title": "Third Impact",
+          "artist": "TODESLITURGIE",
+          "youtube": "",
+          "lyrics": "..."
+        }
+      ],
+      "formattedDate": "25/11/2026",
+      "subtitle": "TODESLITURGIE • 25/11/2026",
+      "link": "projetos/index.html?id=liturgies-of-heresy"
     },
     {
       "id": "all-flesh-rots",

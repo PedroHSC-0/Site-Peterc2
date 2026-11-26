@@ -40,6 +40,12 @@
       "value": "o sonho da razão produz monstros",
       "url": "https://osonhodarazoproduzmonstros.bandcamp.com/album/last-time-and-big-evening-and-if-we-say-goodbye-to-the-trauma-nightmare",
       "icon": "assets/imagens/icones/bandcamp.svg"
+    },
+    "bandcamp3": {
+      "label": "Bandcamp",
+      "value": "TODESLITURGIE",
+      "url": "https://todesliturgie.bandcamp.com/album/liturgies-of-heresy",
+      "icon": "assets/imagens/icones/bandcamp.svg"
     }
   }
 }
