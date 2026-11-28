@@ -297,7 +297,7 @@ const SITE_DATA = {
         "peterc2"
       ],
       "streaming": {},
-      "message": "Minha comemoração dos meus 21 anos é com esse álbum. Selecionei as melhores ideias que tive depois do The Ocean Trench. Comecei a usar ainda mais o Big Muff, pretendo usar ainda mais futuramente.",
+      "message": "Minha comemoração dos meus 21 anos é com esse álbum. Selecionei as melhores ideias que tive depois do The Ocean Trench. Comecei a usar ainda mais o Big Muff, pretendo usar muito mais futuramente.",
       "tracks": [
         {
           "slug": "pull-back-the-ancients-its-calling-you",
@@ -946,7 +946,11 @@ const SITE_DATA = {
       "id": "heavy-chama",
       "title": "Heavy Chama",
       "date": "2026-11-14",
-      "photos": [],
+      "photos": [
+        "assets/imagens/sobre/heavy-chama/sobre-1.webp",
+        "assets/imagens/sobre/heavy-chama/sobre-2.webp",
+        "assets/imagens/sobre/heavy-chama/sobre-3.webp"
+      ],
       "formattedDate": "14/11/2026"
     }
   ],
