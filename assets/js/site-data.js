@@ -296,28 +296,32 @@ const SITE_DATA = {
       "artists": [
         "peterc2"
       ],
-      "streaming": {},
+      "streaming": {
+        "youtube": "https://www.youtube.com/playlist?list=OLAK5uy_mS9DQScTOyMyHAnAY7aSnHXgOkHfpZiz4",
+        "spotify": "https://open.spotify.com/playlist/386dhVKsZBZKw6qpshcHpI?si=CI6fPmuuS_CRsAIi1EptbQ",
+        "apple": "https://music.apple.com/br/album/the-rescue-of-the-cosmic-metaphysical-engineers/6833556929"
+      },
       "message": "Minha comemoração dos meus 21 anos é com esse álbum. Selecionei as melhores ideias que tive depois do The Ocean Trench. Comecei a usar ainda mais o Big Muff, pretendo usar muito mais futuramente.",
       "tracks": [
         {
           "slug": "pull-back-the-ancients-its-calling-you",
           "title": "Pull Back the Ancients / Its Calling You",
           "artist": "Peterc2",
-          "youtube": "",
+          "youtube": "vRaEsxHNWkQ",
           "lyrics": "If you want to do the right to me\nIf you want me to stay\nand i know, i won't dare\nIf you want me to solve the clues\nI am the ancient love\n\nIf you want to play the blind with me\nIf you want me to stay\nand you know, i don't care\nIf you want me to share the truth\nI'll be the last to love forevermore\n\nCrawling through you\nYou're commanding in my head\nsprawl into this\nstrength that you never had\n\nI'm tossing the streets to meet you\nyou've been around and round to the start\nThere's no motion in this life\nthat can wrap this enormous ordeal\n\nYou starred in my dream, dear\nconfusing what has been real,\nyou'd mess up every cheer that i had\nleaving it with every fear that i'am\n\nI will try it tomorrow\nfall apart with everything we build to see\nyou're branching in sides of a tree\nIt's said thats faster that i can wait\nBut your dream blot out in the spring\n\nI am awaken, no alarms (It happens)\nwhen solid state dreaming spine (It has no end)\n(I hold still)\nin my world is spinning all around (Ahead of despear)\n\nI am waiting, feels like another (It happens)\nsolid state dreaming spine (Its warm)\ntry to turn this in (I am not allowed)\nall we speak and care (Ahead of despear)\n\nIts calling\nIts frawling\nIts calling\nIts frawling"
         },
         {
           "slug": "asleep",
           "title": "Asleep",
           "artist": "Peterc2",
-          "youtube": "",
+          "youtube": "qRTAQsVH0lQ",
           "lyrics": "I am not a dream\nYou're not asleep\nWe are so free\nYou're not asleep\n\nI won't brag a thing\nDo you glad it all to me\nDreams are led, sir (and all come true)\n\nI am on your tree\nIgnore the screams\nI am not a dream"
         },
         {
           "slug": "whatever-happened-there",
           "title": "Whatever Happened There",
           "artist": "Peterc2",
-          "youtube": "",
+          "youtube": "ZGKI3zIn4jo",
           "lyrics": "How bad this could get?\nhow bad is doing nothing\nWhen you close a true life\nIt's never close to nothing\nWhen I was a need for you\nin a closedown to rotting\nWhere i merge\n\nI'll be here for you\nHeaven isn't holding a travel to you\nMaybe your just my bad interest\n\nI had an eerie looking\nin the place you've stoled my eyes\nAnd I went out for nothing\nwhere i'll purge\n\nI'll be here for you\nHeaven isn't lookin any closer to you\nHeaven is your whole interest\n\nHow bad is doing nothing true\nI wrote a song for you, and you don't know\nI'm been close to rotting\nwhere you crush\n\ndeath led me to you\nHeaven isn't lowering crawling to you\nIsn't this a bad a interest"
         },
         {
@@ -338,35 +342,35 @@ const SITE_DATA = {
           "slug": "around",
           "title": "Around",
           "artist": "Peterc2",
-          "youtube": "",
+          "youtube": "wNPOt794zFk",
           "lyrics": "I see her there often (I came from the hunt)\nSoaking around\nshe came from the wilderness\nfar from this town\nShe live in the clouds\nRoaming around\n\nIt has been clear for a while\nWhen i am calling her\nand let me there for breakfest\nCertanly I'll drown (I am drowning)"
         },
         {
           "slug": "kind-sister-hunt",
           "title": "Kind Sister Hunt",
           "artist": "Peterc2",
-          "youtube": "",
+          "youtube": "LZLWq0FBkMA",
           "lyrics": "this dark hair as the river flows\nGet replaced and try it alone\nCould I be able to see\nWhat the spacetime reserved to me\n\nHow can I explain what she does to me\nHow can I explain what she does to me\nHow can I explain what she does to me\nHow can I explain what she does to me\nHow can I explain what she does to me\nHow can I explain what she does to me"
         },
         {
           "slug": "death-valley",
           "title": "Death Valley",
           "artist": "Peterc2",
-          "youtube": "",
+          "youtube": "h9ireF6eZX0",
           "lyrics": "Elaboring future faces\nAround the world the rest is yours\nSeen bumping around\ncounting and forming\nWith the winds below\n\nBeen sent around the wishes\nall because of you\nSworn around the fishes\nand lead 'cause of you\nsilenced by your changes\nI weep 'cause of you\nhang around the distance\nThe stress goes for you (All below you)"
         },
         {
           "slug": "the-sailor",
           "title": "The Sailor",
           "artist": "Peterc2",
-          "youtube": "",
+          "youtube": "SVKQy2sqNkI",
           "lyrics": "Sailing away in a mountain of cottons\nSailing away in a mountain of cottons\nSailing away in a mountain of cottons\nSailing away in a mountain of cottons"
         },
         {
           "slug": "cosmic-metaphysical-engineers",
           "title": "Cosmic Metaphysical Engineers",
           "artist": "Peterc2",
-          "youtube": "",
+          "youtube": "SWqq9fKPO5g",
           "lyrics": "Breathe in the letter\ni've send you\nhowever it goes\ncut out fawn\nbeen crashing through floor\nyou're done with nowhere to go\n\nBurned bushes\nShe ripped and plunged\nTo feel undereating\nI constantly pushed the very best for you\nyour polluted eyes\nis where I recover from you\n\nIn hypnic jerks\nI greet the rest of you\nA union lever\nor seas of bloodsheds\nThe gods stinginess\nIn rings of plastic\nI brush this blessing from\nthe fraud you are\n\n(It's like a dune devil erased)\n(It's like a doom vapor haze)\n(It's like a dune devil ways)\n(slide a dune devil wave)\n(It's like a doom vapor wave)"
         }
       ],
@@ -955,8 +959,8 @@ const SITE_DATA = {
     }
   ],
   "aboutText": [
-    "Depois de alguns meses do lançamento do álbum colaborativo entre Peterc2 e JC Dive 'The Ocean Trench', um álbum de músicas rapidamente compostas e gravadas, altamente inspirado no modelo de produção da banda Guided By Voices e do artista Alex G, a banda Littering foi formada com a chegada do baterista be_cruz e a baixista pietrawrr, para novas composições na linha das faixas 'Littering' e 'Return to the Shed' do primeiro projeto.",
-    "Passados alguns meses, já possuíam material suficiente para novos lançamentos. Realizaram seu primeiro show em parceria com a Kasa Soul em um evento beneficente e mostraram seu repertório pela primeira vez ao público. O single \"Out of Style\" marca a estreia da banda e sairá no dia 09/10/2026. No dia 10/10/2026 tiveram seu primeiro lançamento como banda em um show público na feira astral de Divinópolis-MG."
+    "Depois de alguns meses do lançamento do álbum colaborativo entre Peterc2 e JC Dive 'The Ocean Trench', um álbum de músicas rapidamente compostas e gravadas, altamente inspirado no modelo de produção lofi dos anos 90, a banda Littering foi formada com a chegada do baterista be_cruz e a baixista pietrawrr, para novas composições na linha das faixas 'Littering' e 'Return to the Shed' do primeiro projeto.",
+    "Realizaram seu primeiro show em parceria com a Kasa Soul em um evento beneficente. O single \"Out of Style\" marca a estreia da banda e sairá no dia 09/10/2026. No dia 10/10/2026 tiveram seu primeiro lançamento como banda e um show público na feira astral de Divinópolis-MG."
   ]
 };
 
